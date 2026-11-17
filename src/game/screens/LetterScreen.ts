@@ -1,11 +1,11 @@
 import { SFX } from '../audio/sfx';
 import { CELEBRATION, COLORS, SCREENS, SCREEN_CENTER } from '../config';
-import { createColorBackground } from '../core/display/background';
 import { createLabel } from '../core/display/label';
 import { createSceneButton } from '../core/display/sceneButton';
 import { FadeCover, tickCover } from '../core/display/FadeCover';
 import type { Screen, ScreenContext } from '../core/screens/screen';
 import type { Nullable } from '../core/types';
+import { WetlandBackdrop } from '../entities/WetlandBackdrop';
 import { markLetterOpened } from '../rules/progress';
 
 /** Vertical rhythm, top to bottom. */
@@ -40,9 +40,7 @@ export class LetterScreen implements Screen {
 
         // The same night sky as the celebration, minus the fireworks: the letter
         // is meant to be read, and a burst behind the words is only a flicker.
-        // Full-bleed, not a design-box rect — otherwise the letterbox margins
-        // around a portrait viewport show the renderer's clear colour instead.
-        world.addChild(createColorBackground(COLORS.sky, responsive));
+        world.addChild(new WetlandBackdrop(responsive, 'night'));
 
         const title = createLabel(CELEBRATION.letterTitle, { fontSize: 44, fill: COLORS.star });
         title.anchor.set(0.5);

@@ -4,13 +4,13 @@ import { SFX } from '../audio/sfx';
 import { CELEBRATION, COLORS, SCREENS, SCREEN_CENTER } from '../config';
 import { EffectsPool } from '../components/EffectsPool';
 import { FireworksPool } from '../components/FireworksPool';
-import { createColorBackground } from '../core/display/background';
 import { createLabel } from '../core/display/label';
 import { FadeCover, tickCover } from '../core/display/FadeCover';
 import { Entity } from '../core/ecs/Entity';
 import type { Screen, ScreenContext } from '../core/screens/screen';
 import type { Nullable } from '../core/types';
 import { Gift, GIFT_Y, giftStartY } from '../entities/Gift';
+import { WetlandBackdrop } from '../entities/WetlandBackdrop';
 import { WishPanel, LOWER_TEXT_Y } from '../ui/WishPanel';
 
 /**
@@ -42,7 +42,9 @@ export class CelebrationScreen implements Screen {
         const { world, ui, assets, responsive } = context;
         this.context = context;
 
-        world.addChild(createColorBackground(COLORS.sky, responsive));
+        // The wetland after dark: same habitat as the menu, so the finale lands
+        // somewhere the player already recognises.
+        world.addChild(new WetlandBackdrop(responsive, 'night'));
 
         // Fireworks go in their own layer *behind* the present, so a burst can
         // never hide the thing the player is meant to tap. The layer is an

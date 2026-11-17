@@ -25,13 +25,35 @@ export const COLORS = {
     clear: 0x028af8,
     white: 0xffffff,
     black: 0x000000,
-    /** Playfield ground behind the honeycomb. */
-    playfield: 0x1f6f3f,
+    /**
+     * Playfield ground, drawn by `PlayfieldGround` as a top-to-bottom gradient:
+     * lit grass at the top of the field through to shaded grass at the bottom.
+     */
+    grassTop: 0x5fae52,
+    grassMid: 0x35833f,
+    grassDeep: 0x1d5433,
+    /** Warm highlight the ground catches — the sun pool, and the rim of standing water. */
+    grassSun: 0xc8e87a,
+    /** Shadow tone for drifts and for ground sunk around a pond. */
+    grassShade: 0x123f24,
+    /** Standing water in the margins of the field. */
+    water: 0x2e7f86,
+    /** Lily pads resting on that water. */
+    lily: 0x69b354,
     /** Hole mound / rim. */
     mound: 0x6b4a2f,
     /** Dark hole interior. */
     pit: 0x140d05,
-    /** Primary button and highlight. */
+    /**
+     * Primary button: pond water, lifted off `water` so a white label stays
+     * crisp over it. Green was the wrong instinct here — the field *is* green,
+     * so a button in the ground's own hue would vanish into it, and the pink it
+     * replaced belonged to no part of the habitat.
+     */
+    button: 0x2f9aa6,
+    /** Secondary button: reeds and bank shade, for the quieter choice in a panel. */
+    buttonAlt: 0x2b4a52,
+    /** Capy blush, the timer ring and score sparkles — not buttons. */
     accent: 0xff7aa2,
     /** Stars and bonus points. */
     star: 0xffd166,
@@ -53,9 +75,16 @@ export const SCREENS = {
 /** Bundled text face. The preloader loads it before any label is created. */
 export const FONT_FAMILY = 'Titan One';
 
-/** Registry of static assets. Keep every alias/path here so it is easy to swap. */
+/**
+ * Registry of static assets. Keep every alias/path here so it is easy to swap.
+ *
+ * Deliberately short: the wetland, both by day and by night, and the playfield
+ * ground are all drawn in code (`WetlandBackdrop`, `PlayfieldGround`) rather
+ * than shipped as pictures, so the only file here is the logo. What is listed
+ * is fetched once by the preloader, which makes `assets.texture()` safe
+ * wherever a screen reaches for it.
+ */
 export const ASSETS = {
-    background: { alias: 'background', src: 'assets/bg.png' },
     logo: { alias: 'logo', src: 'assets/logo.svg' },
 } as const;
 

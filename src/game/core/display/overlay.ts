@@ -142,7 +142,9 @@ export function createOverlay(responsive: Responsive, options: OverlayOptions): 
     let buttonY = Math.max(y + BUTTON_GAP_Y, SCREEN_CENTER.y);
 
     options.actions.forEach((action, index) => {
-        const buttonOptions: ButtonOptions = { fill: action.fill ?? (index === 0 ? COLORS.accent : 0x3a3f4b) };
+        const buttonOptions: ButtonOptions = {
+            fill: action.fill ?? (index === 0 ? COLORS.button : COLORS.buttonAlt),
+        };
         const button = createButton(action.label, () => {
             options.onAction?.();
             action.onTap();

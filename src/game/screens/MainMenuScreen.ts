@@ -3,7 +3,6 @@ import { SFX } from '../audio/sfx';
 import { Pulse } from '../components/Pulse';
 import { Spin } from '../components/Spin';
 import { ASSETS, COLORS, GAME_WIDTH, SCREENS, SCREEN_CENTER } from '../config';
-import { createColorBackground, createTextureBackground } from '../core/display/background';
 import { createButton } from '../core/display/button';
 import { createImage } from '../core/display/image';
 import { createLabel } from '../core/display/label';
@@ -14,6 +13,7 @@ import type { Unsubscribe } from '../core/input/PointerInput';
 import type { ViewportMetrics } from '../core/responsive/Responsive';
 import type { Screen, ScreenContext } from '../core/screens/screen';
 import type { Nullable } from '../core/types';
+import { WetlandBackdrop } from '../entities/WetlandBackdrop';
 import { isLetterOpened, isTutorialDone, startingStageId } from '../rules/progress';
 
 export class MainMenuScreen implements Screen {
@@ -26,8 +26,7 @@ export class MainMenuScreen implements Screen {
         const { world, ui, assets, screens, responsive, audio } = context;
 
         // Backdrop lives in the world layer so it can bleed past the design area.
-        world.addChild(createColorBackground(COLORS.clear, responsive));
-        world.addChild(createTextureBackground(assets.texture(ASSETS.background), responsive));
+        world.addChild(new WetlandBackdrop(responsive, 'day'));
 
         // Menu chrome lives in the ui layer, always inside the design area.
         const logo = new Entity();

@@ -158,7 +158,7 @@ src/
         └── LetterScreen.ts     The letter the present promised
 ```
 
-Public files served as-is live in `public/` (e.g. `public/assets/bg.png`). The HTML shell is
+Public files served as-is live in `public/` (e.g. `public/assets/logo.svg`). The HTML shell is
 `index.html` and the page CSS is `public/style.css`.
 
 ## Core concepts
@@ -749,10 +749,9 @@ reference them through the asset registry in `src/game/config.ts` and load them 
 `context.assets`:
 
 ```ts
-// config.ts
+// config.ts — the only file the game ships; all scenery is drawn in code
 export const ASSETS = {
-    background: { alias: 'background', src: 'assets/bg.png' },
-    logo: { alias: 'logo', src: 'assets/logo.png' },
+    logo: { alias: 'logo', src: 'assets/logo.svg' },
 };
 
 // in a screen

@@ -7,7 +7,7 @@ export interface ButtonOptions {
     width?: number;
     /** Total height in design px. @default 72 */
     height?: number;
-    /** Fill colour. @default COLORS.accent */
+    /** Fill colour. @default COLORS.button */
     fill?: number;
     /** Label size. @default 30 */
     fontSize?: number;
@@ -23,7 +23,7 @@ export interface ButtonOptions {
 export function createButton(text: string, onTap: () => void, options: ButtonOptions = {}): Container {
     const width = options.width ?? 300;
     const height = options.height ?? 72;
-    const fill = options.fill ?? COLORS.accent;
+    const fill = options.fill ?? COLORS.button;
 
     const button = new Container();
     button.eventMode = 'static';

@@ -1,8 +1,7 @@
 import { Container } from 'pixi.js';
 import { SFX } from '../audio/sfx';
-import { ASSETS, COLORS, SCREENS, SCREEN_CENTER } from '../config';
+import { COLORS, SCREENS, SCREEN_CENTER } from '../config';
 import type { HitWordKind } from '../config';
-import { createColorBackground, createTextureBackground } from '../core/display/background';
 import type { OverlayAction } from '../core/display/overlay';
 import type { Unsubscribe } from '../core/input/PointerInput';
 import type { ViewportMetrics } from '../core/responsive/Responsive';
@@ -14,6 +13,7 @@ import { PausePanel } from '../ui/PausePanel';
 import { ResultsPanel } from '../ui/ResultsPanel';
 import { SweepWash } from '../ui/SweepWash';
 import { Hole } from '../entities/Hole';
+import { PlayfieldGround } from '../entities/PlayfieldGround';
 import { Capy } from '../entities/Capy';
 import { Shake } from '../components/Shake';
 import { Entity } from '../core/ecs/Entity';
@@ -195,15 +195,14 @@ export class PlayScreen implements Screen<PlayParams> {
     private stopPauseKey: Nullable<Unsubscribe> = null;
 
     init(context: ScreenContext, params: PlayParams): void {
-        const { world, ui, assets, input, keyboard, responsive } = context;
+        const { world, ui, input, keyboard, responsive } = context;
 
         const stage = findStage(params.stageId);
         this.context = context;
         this.stage = stage;
         if (stage.tutorial) this.tutorial = new TutorialRunner(stage.tutorial);
 
-        world.addChild(createColorBackground(COLORS.playfield, responsive));
-        world.addChild(createTextureBackground(assets.texture(ASSETS.background), responsive, 0.45));
+        world.addChild(new PlayfieldGround(responsive));
 
         const slots = holeSlots(stage.holes, stage.layout, {
             centerX: SCREEN_CENTER.x,

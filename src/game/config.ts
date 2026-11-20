@@ -18,11 +18,11 @@ export const SCREEN_CENTER = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
 export const BREAKPOINTS = { tablet: 600, desktop: 900 } as const;
 
 /** Color shown before the first screen draws anything. */
-export const CLEAR_COLOR: ColorSource = new Color('#028af8');
+export const CLEAR_COLOR: ColorSource = new Color('#1e1e1e');
 
 /** Palette used by the screens. */
 export const COLORS = {
-    clear: 0x028af8,
+    clear: 0x1e1e1e,
     white: 0xffffff,
     black: 0x000000,
     /**
@@ -76,17 +76,24 @@ export const SCREENS = {
 export const FONT_FAMILY = 'Titan One';
 
 /**
+ * The game's name, drawn as text wherever a logo would sit.
+ *
+ * There is no logo file: the preloader, the menu and the HTML splash all set
+ * this string in the display face. The splash cannot import it, so that one
+ * copy in `index.html` is kept in step by hand.
+ */
+export const TITLE = 'My vs. Capy';
+
+/**
  * Registry of static assets. Keep every alias/path here so it is easy to swap.
  *
- * Deliberately short: the wetland, both by day and by night, and the playfield
- * ground are all drawn in code (`WetlandBackdrop`, `PlayfieldGround`) rather
- * than shipped as pictures, so the only file here is the logo. What is listed
- * is fetched once by the preloader, which makes `assets.texture()` safe
- * wherever a screen reaches for it.
+ * Empty on purpose: the wetland, both by day and by night, the playfield ground
+ * and the wordmark are all drawn in code rather than shipped as pictures, so
+ * the game has no pictures to fetch. It stays declared because it is the
+ * extension point — list a file here and the preloader will fetch it, which is
+ * what makes `assets.texture()` safe wherever a screen reaches for it.
  */
-export const ASSETS = {
-    logo: { alias: 'logo', src: 'assets/logo.svg' },
-} as const;
+export const ASSETS = {} as const;
 
 /**
  * Registry of bundled web fonts. Drop a `.woff2` into `public/assets/fonts/`
@@ -128,23 +135,27 @@ export const AUDIO_SETTINGS = {
  */
 export const CELEBRATION = {
     /** Small line above the title. */
-    name: 'For you',
+    name: 'Iranee Anandar, my ak',
     title: 'Happy Birthday!',
-    message: 'You cleared every stage. Time for your real present.',
+    message: 'My favorite person, here is your special message.',
     gift: 'assets/gift.png',
 
-    /** The letter behind the "Read the letter" button. One string per line. */
+    /**
+     * The letter behind the "Read the letter" button.
+     *
+     * One string per entry, `''` for a blank gap. A long entry wraps onto as
+     * many lines as it needs and the screen scrolls, so a note can run as long
+     * as it likes. The copy below is three paragraphs of placeholder Lorem
+     * ipsum, kept only as a stand-in while the screen is built.
+     */
+    // TODO: Add a letter.
     letterTitle: 'A note for you',
     letter: [
-        'You cleared every stage,',
-        'every combo, every hazard.',
+        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
         '',
-        'This is the part where I run out of',
-        'levels and have to say it plainly:',
+        'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
         '',
-        'happy birthday.',
-        '',
-        'Thanks for playing.',
+        'Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.',
     ],
 } as const;
 
@@ -179,9 +190,9 @@ export const COMBO_WORDS: Record<number, string> = {
  * Content, like `COMBO_WORDS`: edit the words, not the code.
  */
 export const HIT_WORDS = {
-    downed: ['WHACK!', 'POW!', 'BOP!', 'BONK!', 'THWACK!', 'SMACK!', 'KAPOW!', 'WHAM!'],
+    downed: ['WHACK!', 'POW!', 'BHAP!', 'BONK!', 'SMACK!', 'KAPOW!', 'WHAM!'],
     wound: ['THUNK!', 'CLUNK!', 'DOINK!', 'TOK!'],
-    hazard: ['OUCH!', 'YOWCH!', 'BZZT!', 'ZAP!', 'BOOM!'],
+    hazard: ['OUCH!', 'AWW!', 'UPSS!', 'KABOOM!', 'BOOM!'],
 } as const;
 
 export type HitWordKind = keyof typeof HIT_WORDS;

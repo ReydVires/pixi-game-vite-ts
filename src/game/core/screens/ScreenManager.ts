@@ -50,8 +50,12 @@ export class ScreenManager {
         // One loader covers the whole transition: a slow chunk download *and*
         // a slow `init()` (asset loads). The overlay only becomes visible
         // after its delay, so quick transitions never flash it.
+        //
+        // Skipped when there is no screen to cover: the very first screen *is*
+        // the preloader, which brings its own progress bar, so arming here
+        // would dim its bar with a second, unrelated spinner.
         this.app.ticker.remove(this.tick);
-        this.overlay.arm(this.app, this.responsive, isStale);
+        if (this.current) this.overlay.arm(this.app, this.responsive, isStale);
 
         const result = (factory as ScreenFactory<ScreenRoutes[K] | undefined>)(params);
         let screen: Screen<never>;

@@ -9,11 +9,14 @@ export interface SpinOptions {
 }
 
 /**
- * Rotates its target every frame — the menu logo's spin.
+ * Rotates its target every frame — for a knob, a wheel or a coin.
+ *
+ * The game itself no longer uses it: the menu wordmark is text, and rotated
+ * text is unreadable. It is kept as a composable behaviour to copy from.
  *
  * ```ts
- * const logo = new Entity();
- * logo.addComponent(new Spin(logo, { speed: 45 }));
+ * const wheel = new Entity();
+ * wheel.addComponent(new Spin(wheel, { speed: 45 }));
  * ```
  */
 export class Spin implements Component {

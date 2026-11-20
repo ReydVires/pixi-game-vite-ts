@@ -1,10 +1,8 @@
 import type { Container, Text } from 'pixi.js';
 import { SFX } from '../audio/sfx';
 import { Pulse } from '../components/Pulse';
-import { Spin } from '../components/Spin';
-import { ASSETS, COLORS, GAME_WIDTH, SCREENS, SCREEN_CENTER } from '../config';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCREENS, SCREEN_CENTER, TITLE } from '../config';
 import { createButton } from '../core/display/button';
-import { createImage } from '../core/display/image';
 import { createLabel } from '../core/display/label';
 import { createSceneButton } from '../core/display/sceneButton';
 import { createSoundToggle } from '../core/display/soundToggle';
@@ -16,6 +14,14 @@ import type { Nullable } from '../core/types';
 import { WetlandBackdrop } from '../entities/WetlandBackdrop';
 import { isLetterOpened, isTutorialDone, startingStageId } from '../rules/progress';
 
+/** Wordmark size, matching the preloader's so the hand-off between the two is quiet. */
+const WORDMARK_SIZE = 64;
+/**
+ * Where the Play button sits, as a share of the design box's height rather than
+ * a pixel offset — so it stays proportionally placed if the design box changes.
+ */
+const PLAY_Y = 0.89;
+
 export class MainMenuScreen implements Screen {
     private readonly entities: Entity[] = [];
     private stopListening: Nullable<Unsubscribe> = null;
@@ -23,22 +29,25 @@ export class MainMenuScreen implements Screen {
     private sound: Nullable<Container> = null;
 
     init(context: ScreenContext, _params: void): void {
-        const { world, ui, assets, screens, responsive, audio } = context;
+        const { world, ui, screens, responsive, audio } = context;
 
         // Backdrop lives in the world layer so it can bleed past the design area.
         world.addChild(new WetlandBackdrop(responsive, 'day'));
 
         // Menu chrome lives in the ui layer, always inside the design area.
-        const logo = new Entity();
-        const logoImage = createImage(assets.texture(ASSETS.logo));
-        logoImage.setSize(0.5 * logoImage.width, 0.5 * logoImage.height);
-        logo.addChild(logoImage);
-        logo.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y - 200);
-        // Two behaviors composed onto one entity — they stack automatically.
-        logo.addComponent(new Spin(logo, { speed: 30 }));
-        logo.addComponent(new Pulse(logo, { periodMs: 1500 }));
-        ui.addChild(logo);
-        this.entities.push(logo);
+        const wordmark = new Entity();
+        const name = createLabel(TITLE, {
+            fontSize: WORDMARK_SIZE,
+            fill: COLORS.star,
+            stroke: { width: 6 },
+        });
+        name.anchor.set(0.5);
+        wordmark.addChild(name);
+        wordmark.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y - 300);
+        // The name breathes rather than spins: rotated text is unreadable.
+        wordmark.addComponent(new Pulse(wordmark, { periodMs: 1500 }));
+        ui.addChild(wordmark);
+        this.entities.push(wordmark);
 
         const play = createButton('Play', () => {
             audio.play(SFX.tap);
@@ -46,18 +55,21 @@ export class MainMenuScreen implements Screen {
             this.stopListening = null;
             void screens.start(SCREENS.Play, { stageId: startingStageId() });
         }, { width: 340, height: 88, fontSize: 40 });
-        play.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y + 100);
+        play.position.set(SCREEN_CENTER.x, GAME_HEIGHT * PLAY_Y);
         ui.addChild(play);
 
+        // Once the run has been finished there is a present waiting: the button
+        // reopens the celebration, not the letter, so the reveal can be watched
+        // again — reading the letter is the Celebration screen's own button.
         if (isLetterOpened()) {
-            const letter = createSceneButton('Read the letter', () => {
+            const reward = createSceneButton('Open the reward', () => {
                 audio.play(SFX.tap);
                 this.stopListening?.();
                 this.stopListening = null;
-                void screens.start(SCREENS.Letter);
+                void screens.start(SCREENS.Celebration);
             });
-            letter.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y + 190);
-            ui.addChild(letter);
+            reward.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y + 240);
+            ui.addChild(reward);
         }
 
         // Top corner, away from the logo and the Play button. The toggle only

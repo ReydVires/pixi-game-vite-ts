@@ -55,7 +55,7 @@ If you're new, do these in order:
    screen → `MainMenu` → `Play`. Stages chain through `Play` (each stage's results panel has
    a *Next*); the last one leads to the `Celebration`, whose present opens the `Letter`.
 4. **Read one screen top to bottom.** `MainMenuScreen.ts` is the best example — it draws a
-   background, adds a spinning logo, shows text, and reacts to a tap and to resizing.
+   background, adds a pulsing wordmark, shows text, and reacts to a tap and to resizing.
 5. **Make a change.** Follow a recipe in the **[Cookbook](#cookbook-common-tasks)** — e.g.
    *"Show an image"* or *"React to a tap"*.
 
@@ -96,11 +96,11 @@ const gameModule = import('./game/Game'); // a separate async chunk, not part of
 ```
 
 Because of that, the initial download is just a few KB (the bootstrap plus the HTML/CSS), so the
-`#splash` element in `index.html` paints the game's logo immediately while the ~600 KB Pixi
+`#splash` element in `index.html` paints the game's name immediately while the ~600 KB Pixi
 engine streams in behind it. When the renderer has mounted, `Game.start()` calls its `onReady`
 callback and the splash is removed — a seamless hand-off, since the splash background matches
-`CLEAR_COLOR` and `PreloaderScreen` picks the same logo up on the canvas, so the progress bar
-underneath it is the only loading feedback the player ever sees.
+`CLEAR_COLOR` and the boot screen behind it opens on the same pond, day-lit, with its own
+loading art (`PondLoader`: a lily pad drifting across the water) as the only feedback.
 
 `vite/config.prod.mjs` keeps the split efficient:
 
@@ -145,21 +145,25 @@ src/
     │                           DropIn, Punch, FlyOff, PopOut, Sparks, Ripple + the pools
     │                           EffectsPool, PopupsPool, FireworksPool
     ├── entities/               Display objects: Hole (scenery), Capy + Gift (actors),
-    │                           Burst + Shockwave (one-shots) + the capyFace drawing helper
+    │                           Burst + Shockwave (one-shots), the capyFace helper, and
+    │                           the drawn scenery — WetlandBackdrop, PlayfieldGround, PondLoader
     ├── ui/                     Composed presentation units a screen mounts and ticks:
     │                           PlayHud (+ ScoreView/TimerView/ComboView), ResultsPanel,
     │                           PausePanel, WishPanel, SweepWash
     └── screens/                The navigable screens — orchestration + rules  ← most of your work happens here
         ├── index.ts            Registers every screen (Play + Letter load as async chunks)
-        ├── PreloaderScreen.ts  Loads assets behind a progress bar
-        ├── MainMenuScreen.ts   Title screen (entity + Spin component demo + sound toggle)
+        ├── PreloaderScreen.ts  Loads the display font behind a lily pad crossing the pond
+        ├── MainMenuScreen.ts   Title screen (entity + Pulse component demo + sound toggle)
         ├── PlayScreen.ts       The game itself — runs one stage (Whack-a-Capy)
         ├── CelebrationScreen.ts  The finale: a present to open
         └── LetterScreen.ts     The letter the present promised
 ```
 
-Public files served as-is live in `public/` (e.g. `public/assets/logo.svg`). The HTML shell is
-`index.html` and the page CSS is `public/style.css`.
+Public files served as-is live in `public/` (e.g. `public/assets/fonts/titan-one.woff2`). The HTML
+shell is `index.html` and the page CSS is `public/style.css`.
+
+The game's name is *text*, not a logo file — `TITLE` in `src/game/config.ts` is what the menu
+sets, and `index.html` holds the one copy the splash needs before any JS runs.
 
 ## Core concepts
 
@@ -186,7 +190,7 @@ The `ScreenContext` passed to `init()` is your toolbox:
 | ------------- | --------------------------------------------------------------------- |
 | `world`       | Container for gameplay/backdrops (may extend past the design area)    |
 | `ui`          | Container for HUD/menus, drawn above `world`                          |
-| `assets`      | Load assets with progress: `await assets.load(ASSETS.logo)`, `await assets.loadFont(FONTS.display)` |
+| `assets`      | Load assets with progress: `await assets.load(ASSETS.photo)`, `await assets.loadFont(FONTS.display)` |
 | `audio`       | Sound: `audio.play(SFX.tap)`, plus volume/mute (persisted) and `audio.load(...)` for files |
 | `input`       | Pointer events scoped to this screen: `input.once(...)` / `input.on(...)` |
 | `keyboard`    | Keyboard scoped to this screen: `keyboard.isDown('ArrowLeft')`, `keyboard.onKeyDown('Escape', cb)` |
@@ -298,15 +302,15 @@ An `Entity` is a display object (a `Container`) that hosts small behaviors calle
 
 ```ts
 import { Entity } from '../core/ecs/Entity';
-import { createImage } from '../core/display/image';
-import { Spin } from '../components/Spin';
+import { createLabel } from '../core/display/label';
+import { Pulse } from '../components/Pulse';
 
-const logo = new Entity();
-logo.addChild(createImage(assets.texture(ASSETS.logo)));
-logo.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y);
-logo.addComponent(new Spin(logo, { speed: 45 })); // rotates the entity every frame
+const wordmark = new Entity();
+wordmark.addChild(createLabel(TITLE, { fontSize: 64 }));
+wordmark.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y - 200);
+wordmark.addComponent(new Pulse(wordmark, { periodMs: 1500 })); // scales the entity every frame
 
-ui.addChild(logo);
+ui.addChild(wordmark);
 ```
 
 The screen must tick entities from its own `update()`:
@@ -318,12 +322,12 @@ update(dt: number): void {
 ```
 
 A `Component` is any object with `start?()`, `update?(dt)` and/or `dispose?()` — see
-`src/game/components/Spin.ts` for a ~30-line example to copy.
+`src/game/components/Pulse.ts` for a ~30-line example to copy.
 
 The rule is strict: **an entity never simulates on its own**. Anything that changes over
 time lives in a component; a subclass only adds art and a domain API over those components
 (`Capy`, `Gift`). If you just need a handle for components, build `new Entity()` — that is
-how the playfield and the menu logo are made.
+how the playfield and the menu wordmark are made.
 
 Short-lived things — spark bursts, shockwaves, the fade cover — extend `OneShot`, an
 `Entity` that reports `finished`; the owner ticks it and drops it (see `EffectsPool` and
@@ -343,7 +347,8 @@ component-specific verb; `FadeCover` and `SweepWash` are the same idea with a sh
 - `SCREEN_CENTER` — handy `{ x, y }` for centering UI
 - `COLORS` — the palette
 - `SCREENS` — string keys for every screen (used by `screens.start(...)`)
-- `ASSETS` — the texture registry (alias → path)
+- `TITLE` — the game's name, drawn as the wordmark (there is no logo file)
+- `ASSETS` — the texture registry (alias → path); empty, since nothing ships as a picture
 - `FONTS` — the web-font registry (alias → file + family); `FONT_FAMILY` is the face labels use
 - `AUDIO_SETTINGS` — master/effects levels, whether to start muted, and the `localStorage` key
 - `BREAKPOINTS` — mobile/tablet/desktop thresholds
@@ -437,7 +442,9 @@ Copy-paste starting points. All snippets assume you're inside a screen's `init(c
 ```ts
 import { createImage } from '../core/display/image';
 
-const sprite = createImage(assets.texture(ASSETS.logo), {
+// `ASSETS.coin` has to be declared in config.ts and loaded first — see below.
+// The game itself ships no pictures; everything on screen is drawn in code.
+const sprite = createImage(assets.texture(ASSETS.coin), {
     x: SCREEN_CENTER.x,
     y: SCREEN_CENTER.y,   // anchor defaults to 0.5 (centered)
 });
@@ -461,7 +468,7 @@ Add it to the registry, then load it. Results are cached, so calling `load` agai
 
 ```ts
 // config.ts
-export const ASSETS = { /* ... */ coin: { alias: 'coin', src: 'assets/coin.png' } };
+export const ASSETS = { coin: { alias: 'coin', src: 'assets/coin.png' } };
 
 // in a screen
 const texture = await assets.load(ASSETS.coin, (progress) => bar.setProgress(progress));
@@ -749,13 +756,14 @@ reference them through the asset registry in `src/game/config.ts` and load them 
 `context.assets`:
 
 ```ts
-// config.ts — the only file the game ships; all scenery is drawn in code
+// config.ts — empty by default: the scenery, the wordmark and the sounds are all
+// drawn or synthesised, so the game ships no static files at all
 export const ASSETS = {
-    logo: { alias: 'logo', src: 'assets/logo.svg' },
+    photo: { alias: 'photo', src: 'assets/photo.png' },
 };
 
 // in a screen
-const texture = await context.assets.load(ASSETS.logo, (progress) => bar.setProgress(progress));
+const texture = await context.assets.load(ASSETS.photo, (progress) => bar.setProgress(progress));
 ```
 
 Web fonts work the same way through the `FONTS` registry — see **[Add a web font](#add-a-web-font)**.

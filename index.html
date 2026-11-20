@@ -10,9 +10,10 @@
 
 <body>
     <div id="app">
-        <!-- Painted instantly, before the Pixi engine downloads (see src/main.ts). -->
+        <!-- Painted instantly, before the Pixi engine downloads (see src/main.ts).
+             The name is text, not a picture: kept in step with TITLE in src/game/config.ts. -->
         <div id="splash" role="status" aria-label="Loading game">
-            <img class="splash-logo" src="/assets/logo.svg" alt="" />
+            <span class="splash-wordmark" aria-hidden="true">My vs. Capy</span>
         </div>
         <div id="game-container"></div>
     </div>

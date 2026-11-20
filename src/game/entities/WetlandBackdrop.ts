@@ -104,8 +104,11 @@ export type TimeOfDay = 'day' | 'night';
  * Every tone one time of day needs. Kept beside the art rather than in the
  * shared `COLORS` palette: these sixteen values only mean anything together,
  * as one picture.
+ *
+ * Exported so anything else floating on this water — `PondLoader` — can match
+ * it instead of carrying a second, drifting copy of the same tones.
  */
-interface SceneryPalette {
+export interface SceneryPalette {
     readonly skyTop: number;
     readonly skyAtHorizon: number;
     readonly orb: number;
@@ -125,7 +128,7 @@ interface SceneryPalette {
     readonly night: boolean;
 }
 
-const PALETTES: Record<TimeOfDay, SceneryPalette> = {
+export const PALETTES: Record<TimeOfDay, SceneryPalette> = {
     day: {
         skyTop: 0x74bdf2,
         skyAtHorizon: 0xd9f0ff,

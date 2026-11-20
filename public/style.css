@@ -46,6 +46,17 @@ canvas {
 }
 
 /*
+ * The display face, declared here as well as loaded by the asset manager, so
+ * the HTML splash can set the game's name in the real font. Without this the
+ * splash would show a system face and visibly swap once the canvas took over.
+ */
+@font-face {
+    font-family: 'Titan One';
+    src: url('/assets/fonts/titan-one.woff2') format('woff2');
+    font-display: swap;
+}
+
+/*
  * Loading splash, visible until the Pixi engine has mounted (see src/main.ts).
  * Its background matches CLEAR_COLOR in src/game/config.ts so the hand-off to
  * the canvas is seamless — no colour flash when the engine finally renders.
@@ -57,12 +68,18 @@ canvas {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #028af8;
+    background-color: #1e1e1e;
 }
 
-#splash .splash-logo {
-    width: min(70vw, 420px);
-    height: auto;
+/*
+ * The wordmark, in the same gold the canvas draws it in. Sized in `vw` and
+ * capped, so it scales with the window the way the old logo did.
+ */
+#splash .splash-wordmark {
+    font-family: 'Titan One', system-ui, sans-serif;
+    font-size: min(11vw, 64px);
+    line-height: 1;
+    color: #ffd166;
 }
 
 #splash.error {

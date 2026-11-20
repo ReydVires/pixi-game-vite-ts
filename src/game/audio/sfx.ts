@@ -17,6 +17,7 @@ export const SFX = {
     clear: 'clear',
     combo: 'combo',
     win: 'win',
+    firework: 'firework',
 } as const;
 
 export type SfxName = (typeof SFX)[keyof typeof SFX];
@@ -79,6 +80,35 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
     [SFX.win]: (ctx, out, o) => {
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
             tone(ctx, out, { wave: 'triangle', freq, ms: 300, gain: 0.2 * o.volume, rate: o.rate, delay: i * 130 });
+        });
+    },
+
+    /**
+     * A shell bursting overhead — played with `win` when the present opens, so
+     * the reveal is a firework and a flourish rather than a flourish alone.
+     *
+     * Built in the same three beats as the thing it stands for: the crack (a
+     * bright snap over a low thump, deliberately the whack's own impact family
+     * one size larger), the spray it throws, and the scatter of sparks that
+     * thins out as it falls.
+     */
+    [SFX.firework]: (ctx, out, o) => {
+        const volume = o.volume;
+
+        // The crack. The thump is what gives the snap a body to push against.
+        noise(ctx, out, { ms: 120, cutoff: 7200, cutoffTo: 900, gain: 0.3 * volume, rate: o.rate });
+        tone(ctx, out, { wave: 'sine', freq: 150, freqTo: 55, ms: 170, gain: 0.26 * volume, rate: o.rate });
+
+        // The spray: one long shimmer falling out of the burst.
+        noise(ctx, out, { ms: 620, cutoff: 6800, cutoffTo: 1200, gain: 0.12 * volume, rate: o.rate });
+
+        // The sparks: short ticks over the spray, then a run of high notes, both
+        // spaced wider as they go so the tail sounds like it is running out.
+        for (let i = 0; i < 6; i++) {
+            noise(ctx, out, { ms: 46, cutoff: 9000, cutoffTo: 3200, gain: 0.08 * volume, rate: o.rate, delay: 120 + i * 78 });
+        }
+        [1568, 1976, 2349, 2637].forEach((freq, i) => {
+            tone(ctx, out, { wave: 'triangle', freq, ms: 110, gain: 0.07 * volume, rate: o.rate, delay: 140 + i * 95 });
         });
     },
 };

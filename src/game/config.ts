@@ -145,17 +145,42 @@ export const CELEBRATION = {
      *
      * One string per entry, `''` for a blank gap. A long entry wraps onto as
      * many lines as it needs and the screen scrolls, so a note can run as long
-     * as it likes. The copy below is three paragraphs of placeholder Lorem
-     * ipsum, kept only as a stand-in while the screen is built.
+     * as it likes. Numbered entries are split one per entry so each sits on its
+     * own line; anything longer is left to wrap.
      */
-    // TODO: Add a letter.
-    letterTitle: 'A note for you',
+    letterTitle: 'Dear Iranee Anandar,',
     letter: [
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+        'Here is 29 things I like about you, and the activity love to play with:',
         '',
-        'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
-        '',
-        'Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.',
+        '1. I like when you\'re clingy',
+        '2. I like your vibes when at Timezone',
+        '3. I like how excited you\'re at play drum, and dance together',
+        '4. I like you reminder to ask pray before bed',
+        '5. I like when you ok to night ride with Saep :p',
+        '6. I like the way you listen my comment about any-talk',
+        '7. I like when you spamming capy',
+        '8. I like the reaction "yeay" of you',
+        '9. I like how you treat back on me',
+        '10. I like how you plan the activity with me',
+        '11. I like you with casual outfit at mall ( -jacket )',
+        '12. I like when you curious to find about coffee place',
+        '13. I like your message more when come from handwritten',
+        '14. I like that you feel really being you with me',
+        '15. I like that when you carry a bag charm',
+        '16. I like when you talk excited about life update',
+        '17. I like how "surprisingly" patience you\'re',
+        '18. I like you want make us work and see the struggle',
+        '19. I like the way you look at me for sip of coffee',
+        '20. I like the silly face after I capture you on FaceTime :p',
+        '21. I like how expressive you are when we do karaoke',
+        '22. I like when you do first bite gelato',
+        '23. I like when you handover me the tumbler for drink',
+        '24. I like the silent moment of you without any conflict',
+        '25. I like when we discover new exploration place together',
+        '26. I like the consistent of your two mode',
+        '27. I like you spoke out all at first and front to be discuss',
+        '28. I like the trust you\'re, despite of feel torn',
+        '29. I like you, just the way you\'re',
     ],
 } as const;
 

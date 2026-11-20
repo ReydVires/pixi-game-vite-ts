@@ -14,6 +14,14 @@ import { WetlandBackdrop } from '../entities/WetlandBackdrop';
 import { WishPanel, LOWER_TEXT_Y } from '../ui/WishPanel';
 
 /**
+ * How long the firework burns before the win chord answers it, in ms.
+ *
+ * The bang and the chord arrive one after the other rather than together: the
+ * bang is the tap being answered, the flourish is what follows it.
+ */
+const WIN_DELAY_MS = 500;
+
+/**
  * The birthday reveal.
  *
  * The last stage's results panel sends the player here through a button that
@@ -35,6 +43,8 @@ export class CelebrationScreen implements Screen {
     private gift: Nullable<Gift> = null;
     private hint: Nullable<Text> = null;
     private wish: Nullable<WishPanel> = null;
+    /** Time left before the win chord answers the firework, or null for none. */
+    private winIn: Nullable<number> = null;
     /** Black sheet the screen fades up from on arrival. */
     private cover: Nullable<FadeCover> = null;
 
@@ -99,6 +109,14 @@ export class CelebrationScreen implements Screen {
         this.cover = tickCover(this.cover, dt);
 
         this.wish?.update(dt);
+
+        if (this.winIn !== null) {
+            this.winIn -= dt;
+            if (this.winIn <= 0) {
+                this.winIn = null;
+                this.context?.audio.play(SFX.win);
+            }
+        }
     }
 
     destroy(): void {
@@ -109,6 +127,7 @@ export class CelebrationScreen implements Screen {
         this.gift = null;
         this.hint = null;
         this.wish = null;
+        this.winIn = null;
         this.cover = null;
     }
 
@@ -120,14 +139,19 @@ export class CelebrationScreen implements Screen {
      * Everything the box does to *itself* (punch, ribbon, capy) lives in `Gift`.
      */
     private onGiftOpened(): void {
-        // The flourish lands with the punch, not after it — the whole point of
-        // the reveal is that everything happens on this one tap.
-        this.context?.audio.play(SFX.win);
+        // The bang lands with the punch, not after it — the whole point of the
+        // reveal is that everything happens on this one tap. The chord is the
+        // one thing held back, and only by `WIN_DELAY_MS`.
+        this.context?.audio.play(SFX.firework);
 
         if (this.hint) this.hint.visible = false;
         this.wish?.reveal();
 
         const { x, y } = this.gift?.position ?? SCREEN_CENTER;
         this.fireworks?.volley(x, y);
+
+        // The chord follows the bang rather than riding it, counted down in
+        // `update` so a screen torn down before it lands takes the sound with it.
+        this.winIn = WIN_DELAY_MS;
     }
 }

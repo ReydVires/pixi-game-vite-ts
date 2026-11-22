@@ -42,84 +42,84 @@ export const STAGES: readonly StageDef[] = [
         maxConcurrent: 2,
         starThresholds: [60, 120, 300],
     },
-    // {
-    //     // First appearance of `tough`: three taps, and it stays up between
-    //     // them. The pips above its head are the tell. Everything else is
-    //     // Stage 1 again — one new idea, as the table promises.
-    //     id: 'stage-2',
-    //     title: 'Stage 2',
-    //     durationMs: 35_000,
-    //     layout: 'hex',
-    //     holes: 5,
-    //     spawn: [
-    //         { type: 'normal', weight: 3 },
-    //         { type: 'tough', weight: 1 },
-    //     ],
-    //     // First regular stage with two capys allowed at once. Free-hole
-    //     // selection guarantees they occupy different holes.
-    //     spawnIntervalMs: [700, 1100],
-    //     maxConcurrent: 2,
-    //     // Stage 1's thresholds scaled by duration (35/30s), spawn pace and
-    //     // the 3:1 mix — the tough is worth 30 to a normal's 10.
-    //     starThresholds: [110, 220, 360],
-    // },
-    // {
-    //     // First appearance of `bomb`: tap it and you lose 25 and your streak.
-    //     // The red spike over its head is the tell, and letting it sink away
-    //     // again is free — so the stage is only won by *not* swatting everything.
-    //     id: 'stage-3',
-    //     title: 'Stage 3',
-    //     durationMs: 35_000,
-    //     layout: 'grid',
-    //     holes: 6,
-    //     spawn: [
-    //         { type: 'normal', weight: 3 },
-    //         { type: 'tough', weight: 1 },
-    //         { type: 'bomb', weight: 1 },
-    //     ],
-    //     spawnIntervalMs: [700, 1100],
-    //     // Three at once, unlike Stage 2: a hazard only teaches anything if
-    //     // there is something else to hit and a reason to hurry.
-    //     maxConcurrent: 3,
-    //     // Sits above Stage 2 because it should look like progress, and stays
-    //     // reachable because a bomb penalty shaves the ceiling rather than
-    //     // moving it out of sight.
-    //     starThresholds: [120, 240, 380],
-    // },
-    // {
-    //     // First appearance of `golden`: it sweeps the whole field on its way
-    //     // down, paying a flat bounty per capy whatever it caught — a bomb
-    //     // included, so clearing a field you were avoiding is the big payout.
-    //     // It wears a crown so it reads before the first tap. The `runner` joins
-    //     // the mix here too, so a moving target is already on the board.
-    //     id: 'stage-4',
-    //     title: 'Stage 4',
-    //     durationMs: 35_000,
-    //     layout: 'hex',
-    //     holes: 7,
-    //     // Stage 3's 3:1:1 scaled up by two, with a runner pair taking one of the
-    //     // normals, so the golden stays the rare treat — roughly one spawn in
-    //     // twelve.
-    //     spawn: [
-    //         { type: 'normal', weight: 5 },
-    //         { type: 'tough', weight: 2 },
-    //         { type: 'bomb', weight: 2 },
-    //         { type: 'golden', weight: 1 },
-    //         { type: 'runner', weight: 2 },
-    //     ],
-    //     spawnIntervalMs: [700, 1100],
-    //     maxConcurrent: 4,
-    //     // Stage 3's, lifted ~18% for the free points a clear hands out on top
-    //     // of its own score. A first guess — the golden is the least predictable
-    //     // thing in the table, since its value is whatever happens to be up.
-    //     starThresholds: [140, 280, 440],
-    // },
+    {
+        // First appearance of `tough`: three taps, and it stays up between
+        // them. The pips above its head are the tell. Everything else is
+        // Stage 1 again — one new idea, as the table promises.
+        id: 'stage-2',
+        title: 'Stage 2',
+        durationMs: 35_000,
+        layout: 'hex',
+        holes: 5,
+        spawn: [
+            { type: 'normal', weight: 3 },
+            { type: 'tough', weight: 1 },
+        ],
+        // First regular stage with two capys allowed at once. Free-hole
+        // selection guarantees they occupy different holes.
+        spawnIntervalMs: [700, 1100],
+        maxConcurrent: 2,
+        // Stage 1's thresholds scaled by duration (35/30s), spawn pace and
+        // the 3:1 mix — the tough is worth 30 to a normal's 10.
+        starThresholds: [110, 220, 360],
+    },
+    {
+        // First appearance of `bomb`: tap it and you lose 25 and your streak.
+        // The red spike over its head is the tell, and letting it sink away
+        // again is free — so the stage is only won by *not* swatting everything.
+        id: 'stage-3',
+        title: 'Stage 3',
+        durationMs: 35_000,
+        layout: 'grid',
+        holes: 6,
+        spawn: [
+            { type: 'normal', weight: 3 },
+            { type: 'tough', weight: 1 },
+            { type: 'bomb', weight: 1 },
+        ],
+        spawnIntervalMs: [700, 1100],
+        // Three at once, unlike Stage 2: a hazard only teaches anything if
+        // there is something else to hit and a reason to hurry.
+        maxConcurrent: 3,
+        // Sits above Stage 2 because it should look like progress, and stays
+        // reachable because a bomb penalty shaves the ceiling rather than
+        // moving it out of sight.
+        starThresholds: [120, 240, 380],
+    },
+    {
+        // First appearance of `golden`: it sweeps the whole field on its way
+        // down, paying a flat bounty per capy whatever it caught — a bomb
+        // included, so clearing a field you were avoiding is the big payout.
+        // It wears a crown so it reads before the first tap. The `runner` joins
+        // the mix here too, so a moving target is already on the board.
+        id: 'stage-4',
+        title: 'Stage 4',
+        durationMs: 35_000,
+        layout: 'hex',
+        holes: 7,
+        // Stage 3's 3:1:1 scaled up by two, with a runner pair taking one of the
+        // normals, so the golden stays the rare treat — roughly one spawn in
+        // twelve.
+        spawn: [
+            { type: 'normal', weight: 5 },
+            { type: 'tough', weight: 2 },
+            { type: 'bomb', weight: 2 },
+            { type: 'golden', weight: 1 },
+            { type: 'runner', weight: 2 },
+        ],
+        spawnIntervalMs: [700, 1100],
+        maxConcurrent: 4,
+        // Stage 3's, lifted ~18% for the free points a clear hands out on top
+        // of its own score. A first guess — the golden is the least predictable
+        // thing in the table, since its value is whatever happens to be up.
+        starThresholds: [140, 280, 440],
+    },
     {
         // The runner's stage: the one capy that doesn't stay put. Two taps, but
         // on a target that keeps changing holes — so the second one has to
         // travel, and a tap where it used to be is a whiff.
         id: 'stage-5',
-        title: 'Stage 3',
+        title: 'Stage 5',
         durationMs: 35_000,
         layout: 'hex',
         holes: 7,

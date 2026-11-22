@@ -19,6 +19,8 @@ declare module '../core/screens/screen' {
         MainMenu: void;
         /** One stage — the params say which. */
         Play: PlayParams;
+        /** Pick any level once every one has been played. */
+        LevelSelect: void;
         /** The birthday present reveal. */
         Celebration: void;
         /** The birthday letter. */
@@ -34,6 +36,10 @@ export function registerScreens(screens: ScreenManager): void {
         .register(SCREENS.Play, async () => {
             const { PlayScreen } = await import('./PlayScreen');
             return new PlayScreen();
+        })
+        .register(SCREENS.LevelSelect, async () => {
+            const { LevelSelectScreen } = await import('./LevelSelectScreen');
+            return new LevelSelectScreen();
         })
         .register(SCREENS.Celebration, async () => {
             const { CelebrationScreen } = await import('./CelebrationScreen');

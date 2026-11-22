@@ -12,7 +12,7 @@ import type { ViewportMetrics } from '../core/responsive/Responsive';
 import type { Screen, ScreenContext } from '../core/screens/screen';
 import type { Nullable } from '../core/types';
 import { WetlandBackdrop } from '../entities/WetlandBackdrop';
-import { isLetterOpened, isTutorialDone, startingStageId } from '../rules/progress';
+import { allLevelsPlayed, isLetterOpened, isTutorialDone, startingStageId } from '../rules/progress';
 
 /** Wordmark size, matching the preloader's so the hand-off between the two is quiet. */
 const WORDMARK_SIZE = 64;
@@ -57,6 +57,20 @@ export class MainMenuScreen implements Screen {
         }, { width: 340, height: 88, fontSize: 40 });
         play.position.set(SCREEN_CENTER.x, GAME_HEIGHT * PLAY_Y);
         ui.addChild(play);
+
+        // Once every level has been played the run is done, and a picker opens
+        // so any one of them can be replayed. Before that the menu stays a
+        // single button, since Play already continues where the run left off.
+        if (allLevelsPlayed()) {
+            const levels = createButton('Choose a level', () => {
+                audio.play(SFX.tap);
+                this.stopListening?.();
+                this.stopListening = null;
+                void screens.start(SCREENS.LevelSelect);
+            }, { width: 340, height: 80, fontSize: 32, fill: COLORS.buttonAlt });
+            levels.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y + 130);
+            ui.addChild(levels);
+        }
 
         // Once the run has been finished there is a present waiting: the button
         // reopens the celebration, not the letter, so the reveal can be watched

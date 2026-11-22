@@ -68,6 +68,7 @@ export const SCREENS = {
     Preloader: 'Preloader',
     MainMenu: 'MainMenu',
     Play: 'Play',
+    LevelSelect: 'LevelSelect',
     Celebration: 'Celebration',
     Letter: 'Letter',
 } as const;

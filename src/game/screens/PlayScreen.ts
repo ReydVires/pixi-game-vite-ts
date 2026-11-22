@@ -23,7 +23,7 @@ import type { CapyTypeId, StageDef } from '../levels/types';
 import { canAdvance } from '../rules/ScoreKeeper';
 import { ComboTracker } from '../rules/ComboTracker';
 import { HitWords } from '../rules/HitWords';
-import { markTutorialDone } from '../rules/progress';
+import { markStagePlayed, markTutorialDone } from '../rules/progress';
 import { ScoreKeeper, starsFor, SWEEP_POINTS, tapOutcome } from '../rules/ScoreKeeper';
 import type { TapOutcome } from '../rules/ScoreKeeper';
 import { EffectsPool } from '../components/EffectsPool';
@@ -200,6 +200,8 @@ export class PlayScreen implements Screen<PlayParams> {
         const stage = findStage(params.stageId);
         this.context = context;
         this.stage = stage;
+        // Opening a stage is what unlocks the level select — see `progress.ts`.
+        markStagePlayed(stage.id);
         if (stage.tutorial) this.tutorial = new TutorialRunner(stage.tutorial);
 
         world.addChild(new PlayfieldGround(responsive));

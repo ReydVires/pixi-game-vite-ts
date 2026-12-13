@@ -18,8 +18,11 @@ export interface ScreenContext {
     readonly world: Container;
 
     /**
-     * HUD/menu root, drawn above the world. Keep interactive elements inside
-     * the design area so they stay on screen. Destroyed automatically on transition.
+     * HUD/menu root, drawn above the world. Shares the design coordinate space,
+     * but — like `world` — is free to lay out past the design area: use
+     * `responsive.uiBounds` (the full visible area) and let chrome spread into
+     * the letterbox margins on tall/narrow viewports instead of staying
+     * compacted in the 768×1024 box. Destroyed automatically on transition.
      */
     readonly ui: Container;
 

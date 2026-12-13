@@ -23,15 +23,40 @@ export const CLEAR_COLOR: ColorSource = 0x028af8;
 /** Palette used by the screens. */
 export const COLORS = {
     clear: 0x028af8,
-    game: 0x00ff00,
     gameOver: 0xff0000,
     white: 0xffffff,
     black: 0x000000,
-    /** Pong playfield background. */
-    pong: 0x101828,
-    /** Pong center line + paddles. */
-    pongAccent: 0x4ade80,
+    /** Tic-tac-toe board backdrop. */
+    board: 0x0f172a,
+    /** Grid lines and board frame. */
+    boardLine: 0x334155,
+    /** Player mark (X). */
+    xMark: 0x38bdf8,
+    /** AI mark (O). */
+    oMark: 0xfb7185,
+    /** Winning-line highlight. */
+    win: 0xfbbf24,
 } as const;
+
+/** Tic-tac-toe board dimensions, in cells. */
+export const TIC_TAC_TOE_COLS = 32;
+export const TIC_TAC_TOE_ROWS = 32;
+/** Marks in a row needed to win. */
+export const TIC_TAC_TOE_WIN_LENGTH = 10;
+/** How many marks a player places before the turn passes to the other side. */
+export const TIC_TAC_TOE_MOVES_PER_TURN = 1;
+/** Drawn side length of the board, in design units (the board is square). */
+export const TIC_TAC_TOE_BOARD_SIZE = 600;
+/** How many boards self-play at once; switch between them with the carousel. */
+export const TIC_TAC_TOE_STAGES = 5000;
+/** Delay between automatic moves in the simulations, in milliseconds. */
+export const TIC_TAC_TOE_AUTO_MOVE_MS = 60;
+/**
+ * Per-frame millisecond budget for the whole simulation. Moves that don't fit
+ * wait for the next frame, so a large `TIC_TAC_TOE_STAGES` slows the boards down
+ * instead of the frame rate.
+ */
+export const TIC_TAC_TOE_SIM_BUDGET_MS = 22;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */
 export const SCREENS = {

@@ -1,12 +1,15 @@
 import { ASSETS, COLORS, FONTS, SCREENS, SCREEN_CENTER } from '../config';
-import { createColorBackground, createTextureBackground } from '../core/display/Background';
+import { createColorBackground } from '../core/display/Background';
 import { ProgressBar } from '../core/display/ProgressBar';
 import type { Screen, ScreenContext } from '../core/screens/Screen';
 
 /**
- * Merges the old Boot + Preloader scenes: draws a backdrop, loads the
- * first texture, then loads the remaining assets behind an animated
- * progress bar before handing over to the main menu.
+ * Draws a backdrop, loads the display font, then loads the game's assets behind
+ * an animated progress bar before handing over to the gameplay screen.
+ *
+ * The progress-bar block below is the template to copy when you add your own
+ * art: register the file in `ASSETS`, then `await assets.load(...)` it here so
+ * later screens can read `assets.texture(...)` synchronously.
  */
 export class PreloaderScreen implements Screen {
     private bar: ProgressBar | null = null;
@@ -16,13 +19,12 @@ export class PreloaderScreen implements Screen {
 
         world.addChild(createColorBackground(COLORS.clear, responsive));
 
-        // Phase 1: load the display font first so every later label renders with
-        // it, then a minimal backdrop asset for the loading UI to sit on.
+        // The font has to resolve before any label is created, or text falls
+        // back to a browser default.
         await assets.loadFont(FONTS.display);
-        const background = await assets.load(ASSETS.background);
-        world.addChild(createTextureBackground(background, responsive));
 
-        // Phase 2: the rest of the game's assets, behind a progress bar.
+        // Everything the game draws, loaded behind a progress bar. `assets.load`
+        // reports 0..1 progress; `update()` animates the fill toward it.
         const bar = new ProgressBar();
         bar.view.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y);
         ui.addChild(bar.view);
@@ -35,7 +37,7 @@ export class PreloaderScreen implements Screen {
         // The screen may have been torn down while loading — don't transition then.
         if (this.bar !== bar) return;
 
-        await screens.start(SCREENS.MainMenu);
+        await screens.start(SCREENS.Gameplay);
     }
 
     update(dt: number): void {

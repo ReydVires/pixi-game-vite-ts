@@ -1,14 +1,21 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Application } from 'pixi.js';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { Unsubscribe } from '../core/responsive/layout';
 import type { Responsive, ViewportMetrics } from '../core/responsive/Responsive';
 
 /** Key (by `KeyboardEvent.code`) that shows and hides the guideline. */
 export const GUIDELINE_TOGGLE_KEY = 'KeyG';
 
-/** Translucent wash painted over the letterbox margins. */
-const MARGIN_FILL = { color: COLORS.black, alpha: 0.45 };
+/**
+ * Dev-only palette, kept local so this tool never depends on the game's
+ * `COLORS` (or on whatever palette the game happens to use).
+ */
+const MARGIN_FILL = { color: 0x000000, alpha: 0.45 };
+const AREA_OUTLINE = { width: 2, color: 0x38bdf8, alpha: 0.9 };
+const EDGE_OUTLINE = { width: 2, color: 0xffffff, alpha: 0.25 };
+const BADGE_FILL = { color: 0x0f172a, alpha: 0.85 };
+const BADGE_LINE = { width: 1, color: 0x334155, alpha: 0.9 };
 
 /**
  * Dev-only responsive guideline.
@@ -31,7 +38,7 @@ export class DesignGuideline {
             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
             fontSize: 14,
             lineHeight: 20,
-            fill: COLORS.white,
+            fill: 0xffffff,
         },
     });
     private readonly stopResize: Unsubscribe;
@@ -107,8 +114,8 @@ export class DesignGuideline {
         g.rect(x + designWidth, y, Math.max(0, width - x - designWidth), designHeight).fill(MARGIN_FILL);
 
         // Design area outline, then the true viewport edge.
-        g.rect(x, y, designWidth, designHeight).stroke({ width: 2, color: COLORS.xMark, alpha: 0.9 });
-        g.rect(1, 1, width - 2, height - 2).stroke({ width: 2, color: COLORS.white, alpha: 0.25 });
+        g.rect(x, y, designWidth, designHeight).stroke(AREA_OUTLINE);
+        g.rect(1, 1, width - 2, height - 2).stroke(EDGE_OUTLINE);
 
         // Live badge, pinned to the bottom-left (the FPS readout owns the top-left).
         this.badge.text =
@@ -116,7 +123,7 @@ export class DesignGuideline {
             `design ${GAME_WIDTH}×${GAME_HEIGHT} · scale ${scale.toFixed(2)} · [G] hide`;
         this.badge.position.set(14, height - 14 - this.badge.height);
         g.rect(this.badge.x - 8, this.badge.y - 6, this.badge.width + 16, this.badge.height + 12)
-            .fill({ color: COLORS.board, alpha: 0.85 })
-            .stroke({ width: 1, color: COLORS.boardLine, alpha: 0.9 });
+            .fill(BADGE_FILL)
+            .stroke(BADGE_LINE);
     }
 }

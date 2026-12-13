@@ -5,9 +5,9 @@ A small, batteries-included starter for 2D games built with **[PixiJS 8](https:/
 It gives you the boring-but-important parts already wired up — screen transitions, asset
 loading, pointer input, and responsive scaling — so you can focus on making the game.
 
-The bundled game is **Tic-Tac-Toe** (you play `X` against a small AI). It is a complete,
-small example of the composition model described below; see
-`src/game/screens/TicTacToeScreen.ts`.
+The template ships with a **minimal placeholder game**: the `Preloader` loads assets and
+then transitions to `GameplayScreen`, which is where you build your game. See
+`src/game/screens/GameplayScreen.ts`.
 
 > Never touched a game engine before? Read **[Your first 30 minutes](#your-first-30-minutes)**,
 > then the **[Cookbook](#cookbook-common-tasks)**. You'll be dangerous in no time.
@@ -56,13 +56,12 @@ yarn build       # produce an optimized build in dist/
 If you're new, do these in order:
 
 1. **Run it.** `yarn install` then `yarn dev`.
-2. **Find the gameplay code.** Open `src/game/screens/TicTacToeScreen.ts` — this is "the game"
-   (tic-tac-toe against a small AI). Change the title text, save, and watch it update live.
+2. **Find the gameplay code.** Open `src/game/screens/GameplayScreen.ts` — this is "the game"
+   (a small placeholder you'll replace). Change the label text, save, and watch it update live.
 3. **Understand the flow.** The game boots in `src/main.ts` → `Game.ts` → the `Preloader`
-   screen → `MainMenu` → `Game` → `GameOver`. The menu advances on a tap, the board is played
-   with taps, and the result screen offers Play Again / Menu buttons.
-4. **Read one screen top to bottom.** `MainMenuScreen.ts` is the best example — it draws a
-   background, adds a spinning logo, shows text, and reacts to a tap and to resizing.
+   screen → `Gameplay`. The preloader loads the assets, then hands off to the gameplay screen.
+4. **Read one screen top to bottom.** `GameplayScreen.ts` is the best example — it draws the
+   backdrop (a color plus a texture background) and a single centered label, in around 25 lines.
 5. **Make a change.** Follow a recipe in the **[Cookbook](#cookbook-common-tasks)** — e.g.
    *"Show an image"* or *"React to a tap"*.
 
@@ -76,7 +75,7 @@ index.html .................... paints the loading splash instantly (no JS requi
                ├── AssetLoader ... loads and caches textures + web fonts
                ├── Responsive .... fits the canvas to the screen, world/ui layers
                └── ScreenManager . owns the active screen and transitions
-                     └── Preloader → MainMenu → Game → GameOver
+                     └── Preloader → Gameplay
 ```
 
 Everything long-lived is created once in `Game.ts`. Screens are created and destroyed as you
@@ -123,16 +122,14 @@ src/
     │   ├── display/            Building blocks: Background, Image, Label, ProgressBar
     │   ├── responsive/         Responsive — viewport scaling, orientation, breakpoints
     │   └── entities/           Entity + Component — composable per-frame behaviors
-    ├── components/             Gameplay components (Spin, Pulse, Mark) you attach to entities
+    ├── components/             Gameplay components (Spin, Pulse) you attach to entities
     └── screens/                The actual game screens  ← most of your work happens here
         ├── index.ts            Registers every screen with the ScreenManager
-        ├── PreloaderScreen.ts  Loads assets behind a progress bar
-        ├── MainMenuScreen.ts   Title screen (entity + Spin component demo)
-        ├── TicTacToeScreen.ts  The game itself (board, rules vs AI)
-        └── GameOverScreen.ts   Win/lose/draw result screen
+        ├── PreloaderScreen.ts  Loads the display font, then starts the game
+        └── GameplayScreen.ts   The game itself — build it here
 ```
 
-Public files served as-is live in `public/` (e.g. `public/assets/bg.png`). The HTML shell is
+Public files served as-is live in `public/` (e.g. `public/assets/fonts/titan-one.woff2`). The HTML shell is
 `index.html` and the page CSS is `public/style.css`.
 
 ## Core concepts
@@ -163,7 +160,7 @@ The `ScreenContext` passed to `init()` is your toolbox:
 | `assets`      | Load assets with progress: `await assets.load(ASSETS.logo)`, `await assets.loadFont(FONTS.display)` |
 | `input`       | Pointer events scoped to this screen: `input.once(...)` / `input.on(...)` |
 | `keyboard`    | Keyboard scoped to this screen: `keyboard.isDown('ArrowLeft')`, `keyboard.onKeyDown('Escape', cb)` |
-| `screens`     | Navigate: `screens.start(SCREENS.Game)`                               |
+| `screens`     | Navigate: `screens.start(SCREENS.Gameplay)`                           |
 | `responsive`  | Viewport info + `toWorld(pointerEvent)`                               |
 | `app`         | The raw Pixi `Application`, if you need the renderer/ticker directly  |
 
@@ -177,21 +174,23 @@ factory and `init()`. Declare the payload type on the screen that receives it:
 
 ```ts
 // The receiving screen declares what it expects:
-export interface GameOverParams {
-    outcome: 'win' | 'lose' | 'draw';
+export interface LevelCompleteParams {
+    level: number;
+    stars: number;
 }
 
-export class GameOverScreen implements Screen<GameOverParams> {
-    init({ ui }: ScreenContext, params: GameOverParams): void {
-        const verdict = createLabel(params.outcome === 'win' ? 'You win!' : 'AI wins');
+export class LevelCompleteScreen implements Screen<LevelCompleteParams> {
+    init({ ui }: ScreenContext, params: LevelCompleteParams): void {
+        const verdict = createLabel(`Level ${params.level} — ${params.stars}★`);
         // ...
     }
 }
 ```
 
 ```ts
-// The sending screen passes it at transition time:
-void screens.start(SCREENS.GameOver, { outcome: 'win' });
+// The sending screen passes it at transition time. `SCREENS.LevelComplete` is a
+// key you add yourself (see "Add a new screen"):
+void screens.start(SCREENS.LevelComplete, { level: 2, stars: 3 });
 ```
 
 Screens that don't need data simply use the default `Screen` (i.e. `Screen<void>`) and ignore
@@ -206,8 +205,10 @@ Each screen draws into **two** containers:
 - **`world`** — the game world. It shares the design coordinate space, but the *visible* area
   extends beyond the design bounds (the letterbox margins), so full-bleed backgrounds always
   cover the screen. Put sprites, parallax and gameplay here.
-- **`ui`** — HUD, buttons, menus. Drawn on top of `world`. Keep interactive elements inside
-  the design area so they never get cut off.
+- **`ui`** — HUD, buttons, menus. Drawn on top of `world`. It shares the design space but,
+  like `world`, may lay out past it into the letterbox margins (via `responsive.uiBounds`
+  and `verticalSlack()`), so chrome can spread on tall viewports. Put HUD, buttons and
+  menus here.
 
 Both layers are scaled uniformly so the whole **768×1024 design area** is always visible and
 undistorted on any screen. See **[Responsive layout](#responsive-layout)** for the details.
@@ -361,7 +362,7 @@ you can ship it; Pixi registers the `FontFace` for you — no CSS `@font-face` n
 
 ```ts
 this.stop = input.once((event) => {
-    void screens.start(SCREENS.Game);       // fires once, then unsubscribes
+    void screens.start(SCREENS.Gameplay);   // fires once, then unsubscribes
 });
 
 // or every click:
@@ -417,8 +418,7 @@ togglePause(): void {
 ```
 
 Buttons are plain containers with `eventMode = 'static'` and a `pointerdown`
-handler — see `GameOverScreen.createButton()`. "Exit" simply calls
-`screens.start(SCREENS.MainMenu)`.
+handler. "Exit" simply calls `screens.start(SCREENS.Gameplay)`.
 
 ### Animate something every frame
 
@@ -456,8 +456,9 @@ stretched, never cropped.
   the design bounds (the letterbox margins). Size full-bleed artwork to
   `responsive.visibleBounds` and it always covers the screen — `createColorBackground` /
   `createTextureBackground` already do this.
-- **`context.ui`** is drawn above the world. Keep interactive elements inside the 768×1024
-  design area so they stay on screen.
+- **`context.ui`** is drawn above the world. It shares the design space but, like `world`,
+  may lay out past the 768×1024 design area into the letterbox margins (via
+  `responsive.uiBounds` and `verticalSlack()`), so chrome can spread on tall viewports.
 - **`Screen.onResize(viewport)`** fires on every resize/orientation change.
 - `viewport` exposes `scale`, `visible`, `visibleBounds`, `orientation` (`portrait` /
   `landscape`) and `breakpoint` (`mobile` / `tablet` / `desktop`, measured by the shortest
@@ -470,7 +471,7 @@ stretched, never cropped.
 const { world, ui, responsive } = context;
 
 world.addChild(createTextureBackground(texture, responsive)); // full-bleed backdrop
-ui.addChild(menuButton);                                       // always on screen
+ui.addChild(menuButton);                                       // HUD/menus, above world
 
 onResize(viewport: ViewportMetrics) {
     // viewport.breakpoint === 'mobile' | 'tablet' | 'desktop'
@@ -503,7 +504,7 @@ Web fonts work the same way through the `FONTS` registry — see **[Add a web fo
 
 - In **dev builds only**, the running game is exposed as `window.game`. From the browser
   console you can do things like `game.screens.active`, `game.responsive.viewport`, or even
-  `game.screens.start('Game')`. This is stripped from production builds.
+  `game.screens.start('Gameplay')`. This is stripped from production builds.
 - Hot reload is on: change a color or a coordinate, save, and see it instantly.
 - If a screen looks empty, check that you `addChild`'d to `world` or `ui` (not to nowhere),
   and that anything you want to move every frame is ticked from `update(dt)`.

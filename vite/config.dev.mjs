@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 /**
- * Dev-only endpoint used by `scripts/dev.mjs`: when a second `npm run dev`
+ * Dev-only endpoint used by `scripts/dev.mjs`: when a second `yarn dev`
  * finds the server already running, it GETs `/__dev-reload` and the running
  * server pushes a full-reload to every connected browser tab.
  */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dev launcher for `npm run dev`.
+ * Dev launcher for `yarn dev`.
  *
  * - No server yet  -> start Vite (its config opens the browser automatically).
  * - Server already running -> don't start a second one; refresh the tab that's

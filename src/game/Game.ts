@@ -3,6 +3,7 @@ import { CLEAR_COLOR, GAME_HEIGHT, GAME_WIDTH, SCREENS } from './config';
 import { AssetLoader } from './core/assets/AssetLoader';
 import { Responsive } from './core/responsive/Responsive';
 import { ScreenManager } from './core/screens/ScreenManager';
+import { DesignGuideline } from './dev/DesignGuideline';
 import { registerScreens } from './screens';
 
 /** Options for {@link Game.start}. */
@@ -24,6 +25,9 @@ export class Game {
     readonly assets = new AssetLoader();
     readonly responsive: Responsive;
     readonly screens: ScreenManager;
+
+    /** Dev-only responsive overlay; `null` in production builds. */
+    private guideline: DesignGuideline | null = null;
 
     constructor() {
         this.responsive = new Responsive(this.app);
@@ -55,6 +59,11 @@ export class Game {
         // Expose the running game in dev builds so it can be poked at from the console.
         if (import.meta.env.DEV) {
             (globalThis as { game?: Game }).game = this;
+
+            // Responsive guideline: press G to check the design area, letterbox
+            // margins and the current mobile/tablet/desktop breakpoint.
+            this.guideline = new DesignGuideline(this.app, this.responsive);
+            this.guideline.attach();
         }
 
         // The renderer is up — let the host hide its loading splash.
@@ -66,6 +75,7 @@ export class Game {
 
     /** Tear down the active screen and the renderer. */
     destroy(): void {
+        this.guideline?.destroy();
         this.screens.dispose();
         this.responsive.destroy();
         this.app.destroy(true);

@@ -68,3 +68,16 @@ export function centeredRect(size: Size, centerX: number, centerY: number): Rect
         height: size.height,
     };
 }
+
+/**
+ * Extra space (in design units) above *and* below the design area when the
+ * viewport is taller than the design ratio — half the vertical letterbox
+ * margin. `0` when the visible area is no taller than the design area.
+ *
+ * UI chrome that should use that space (rather than stay compacted inside the
+ * design box) offsets top-anchored elements by `-slack` and bottom-anchored
+ * ones by `+slack`: edge distances then stay constant while the layout spreads.
+ */
+export function verticalSlack(visible: Size, designHeight: number): number {
+    return Math.max(0, (visible.height - designHeight) / 2);
+}

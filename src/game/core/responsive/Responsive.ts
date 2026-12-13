@@ -33,7 +33,10 @@ export interface ResponsiveEvents {
  * - `world`: gameplay/backdrop content. Shares the design coordinate space, but
  *   the *visible* area extends past the design bounds, so full-bleed artwork can
  *   fill the letterbox margins (see `visibleBounds`).
- * - `ui`: HUD/buttons drawn on top, always kept inside the design area.
+ * - `ui`: HUD/buttons drawn on top. Shares the same design space but, like
+ *   `world`, is free to lay out past the design area into the letterbox margins
+ *   (see `uiBounds`) — the 768×1024 box is a guide, not a hard limit, so chrome
+ *   can spread out instead of staying compacted on tall/narrow viewports.
  *
  * Both layers use the same uniform `containScale()`, which guarantees the whole
  * design area stays visible and undistorted on any screen.
@@ -73,6 +76,15 @@ export class Responsive extends EventEmitter<ResponsiveEvents> {
     }
 
     get visibleBounds(): Rect {
+        return this.viewport.visibleBounds;
+    }
+
+    /**
+     * The rectangle the `ui` layer may lay out in, in world coordinates: the
+     * whole visible viewport, which always contains the design area. HUD/menu
+     * chrome can use the letterbox margins, not just the 768×1024 design box.
+     */
+    get uiBounds(): Rect {
         return this.viewport.visibleBounds;
     }
 

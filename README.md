@@ -5,6 +5,10 @@ A small, batteries-included starter for 2D games built with **[PixiJS 8](https:/
 It gives you the boring-but-important parts already wired up — screen transitions, asset
 loading, pointer input, and responsive scaling — so you can focus on making the game.
 
+The bundled game is **Tic-Tac-Toe** (you play `X` against a small AI). It is a complete,
+small example of the composition model described below; see
+`src/game/screens/TicTacToeScreen.ts`.
+
 > Never touched a game engine before? Read **[Your first 30 minutes](#your-first-30-minutes)**,
 > then the **[Cookbook](#cookbook-common-tasks)**. You'll be dangerous in no time.
 
@@ -17,45 +21,46 @@ loading, pointer input, and responsive scaling — so you can focus on making th
 - 🔤 **Bundled web font** (Titan One) loaded before any text, so labels look identical everywhere
 - 👆 **Pointer input** scoped to a screen, cleaned up automatically
 - ⌨️ **Keyboard input** scoped to a screen (`isDown` polling + `onKeyDown` events)
-- ⏸️ **Pause pattern** — ESC freezes gameplay and shows an overlay with Resume/Exit
+- ⏸️ **Pause pattern** — a ready-to-use recipe: ESC freezes gameplay and shows an overlay with Resume/Exit
 - ⚡ An **instant HTML splash** while the Pixi engine downloads as a separate async chunk
 - 🧪 A **dev handle** (`window.game`) so you can poke at the running game from the console
 
 ## Quick start
 
-**Prerequisites:** [Node.js 18+](https://nodejs.org) and npm.
+**Prerequisites:** [Node.js 18+](https://nodejs.org) and Yarn (v1, provided via
+[Corepack](https://nodejs.org/api/corepack.html) — run `corepack enable` once).
 
 ```bash
-npm install      # install dependencies
-npm run dev      # start the dev server (opens your browser)
+yarn install     # install dependencies
+yarn dev         # start the dev server (opens your browser)
 ```
 
 Your browser opens **http://localhost:8080** automatically. Edit any file under `src/` and it
 hot-reloads instantly.
 
-If you run `npm run dev` again while the server is still running, it **reuses** that server
+If you run `yarn dev` again while the server is still running, it **reuses** that server
 and **refreshes the tab that's already open** instead of starting a second instance on another
 port. (Set `BROWSER=none` to suppress opening the browser, e.g. on a remote machine.)
 
 ```bash
-npm run build    # produce an optimized build in dist/
+yarn build       # produce an optimized build in dist/
 ```
 
-| Command         | Description                                            |
-| --------------- | ------------------------------------------------------ |
-| `npm run dev`   | Start the dev server (opens/refreshes the browser, port `8080`) |
-| `npm run build` | Generate an optimized production build in `dist/`      |
+| Command      | Description                                            |
+| ------------ | ------------------------------------------------------ |
+| `yarn dev`   | Start the dev server (opens/refreshes the browser, port `8080`) |
+| `yarn build` | Generate an optimized production build in `dist/`      |
 
 ## Your first 30 minutes
 
 If you're new, do these in order:
 
-1. **Run it.** `npm install` then `npm run dev`.
-2. **Find the gameplay code.** Open `src/game/screens/PongScreen.ts` — this is "the game"
-   (a small Pong demo).
-   Change the message text, save, and watch it update live.
+1. **Run it.** `yarn install` then `yarn dev`.
+2. **Find the gameplay code.** Open `src/game/screens/TicTacToeScreen.ts` — this is "the game"
+   (tic-tac-toe against a small AI). Change the title text, save, and watch it update live.
 3. **Understand the flow.** The game boots in `src/main.ts` → `Game.ts` → the `Preloader`
-   screen → `MainMenu` → `Game` → `GameOver`. Tap anywhere to advance between them.
+   screen → `MainMenu` → `Game` → `GameOver`. The menu advances on a tap, the board is played
+   with taps, and the result screen offers Play Again / Menu buttons.
 4. **Read one screen top to bottom.** `MainMenuScreen.ts` is the best example — it draws a
    background, adds a spinning logo, shows text, and reacts to a tap and to resizing.
 5. **Make a change.** Follow a recipe in the **[Cookbook](#cookbook-common-tasks)** — e.g.
@@ -118,13 +123,13 @@ src/
     │   ├── display/            Building blocks: Background, Image, Label, ProgressBar
     │   ├── responsive/         Responsive — viewport scaling, orientation, breakpoints
     │   └── entities/           Entity + Component — composable per-frame behaviors
-    ├── components/             Gameplay components (e.g. Spin) you attach to entities
+    ├── components/             Gameplay components (Spin, Pulse, Mark) you attach to entities
     └── screens/                The actual game screens  ← most of your work happens here
         ├── index.ts            Registers every screen with the ScreenManager
         ├── PreloaderScreen.ts  Loads assets behind a progress bar
         ├── MainMenuScreen.ts   Title screen (entity + Spin component demo)
-        ├── PongScreen.ts        The game itself (Pong demo of the composition model)
-        └── GameOverScreen.ts   Game over screen
+        ├── TicTacToeScreen.ts  The game itself (board, rules vs AI)
+        └── GameOverScreen.ts   Win/lose/draw result screen
 ```
 
 Public files served as-is live in `public/` (e.g. `public/assets/bg.png`). The HTML shell is
@@ -173,13 +178,12 @@ factory and `init()`. Declare the payload type on the screen that receives it:
 ```ts
 // The receiving screen declares what it expects:
 export interface GameOverParams {
-    playerScore: number;
-    aiScore: number;
+    outcome: 'win' | 'lose' | 'draw';
 }
 
 export class GameOverScreen implements Screen<GameOverParams> {
     init({ ui }: ScreenContext, params: GameOverParams): void {
-        const score = createLabel(`${params.playerScore} : ${params.aiScore}`);
+        const verdict = createLabel(params.outcome === 'win' ? 'You win!' : 'AI wins');
         // ...
     }
 }
@@ -187,7 +191,7 @@ export class GameOverScreen implements Screen<GameOverParams> {
 
 ```ts
 // The sending screen passes it at transition time:
-void screens.start(SCREENS.GameOver, { playerScore: 5, aiScore: 3 });
+void screens.start(SCREENS.GameOver, { outcome: 'win' });
 ```
 
 Screens that don't need data simply use the default `Screen` (i.e. `Screen<void>`) and ignore
@@ -375,9 +379,9 @@ Remember to call `this.stop?.()` in the screen's `destroy()`.
 `update()` for continuous control, or subscribe for one-shot presses:
 
 ```ts
-// Continuous: move while the key is held (see PaddleKeys component).
+// Continuous: move while the key is held (poll from update()).
 update(dt: number): void {
-    if (keyboard.isDown('ArrowLeft')) this.paddle.x -= 0.5 * dt;
+    if (keyboard.isDown('ArrowLeft')) this.marker.x -= 0.5 * dt;
 }
 
 // One-shot: fire on each press.
@@ -389,8 +393,9 @@ manager cannot clean them up for you.
 
 ### Pause the game (ESC + overlay)
 
-The pattern used by `PongScreen`: a hidden overlay container in `ui`, ESC
-toggles it, and `update()` returns early while paused so gameplay freezes:
+The current game doesn't pause, but the template supports it: a hidden overlay
+container in `ui`, ESC toggles it, and `update()` returns early while paused so
+gameplay freezes:
 
 ```ts
 init({ ui, keyboard }: ScreenContext): void {
@@ -411,9 +416,9 @@ togglePause(): void {
 }
 ```
 
-Buttons in the overlay are plain containers with `eventMode = 'static'` and a
-`pointerdown` handler — see `PongScreen.createPauseButton()`. "Exit" simply
-calls `screens.start(SCREENS.MainMenu)`.
+Buttons are plain containers with `eventMode = 'static'` and a `pointerdown`
+handler — see `GameOverScreen.createButton()`. "Exit" simply calls
+`screens.start(SCREENS.MainMenu)`.
 
 ### Animate something every frame
 

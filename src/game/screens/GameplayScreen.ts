@@ -1,11 +1,10 @@
-import { Graphics } from 'pixi.js';
-import type { Text } from 'pixi.js';
-import { COLORS, DUEL, DUEL_COLORS, DUEL_VIEW, SCREEN_CENTER } from '../config';
+import type { Sprite, Text } from 'pixi.js';
+import { ASSETS, COLORS, DUEL, DUEL_COLORS, DUEL_VIEW, PIXEL, SCREEN_CENTER } from '../config';
+import { createTextureBackground } from '../core/display/Background';
 import { createLabel } from '../core/display/Label';
-import type { Rect, Unsubscribe } from '../core/responsive/layout';
-import type { ViewportMetrics } from '../core/responsive/Responsive';
+import type { Unsubscribe } from '../core/responsive/layout';
 import type { Screen, ScreenContext } from '../core/screens/Screen';
-import { Gunslinger } from '../display/Gunslinger';
+import { Gunfighter } from '../display/Gunfighter';
 import { pressTrigger, tickDuel } from '../logic/duel';
 import type { DuelResult, DuelState } from '../logic/duel';
 
@@ -16,30 +15,29 @@ import type { DuelResult, DuelState } from '../logic/duel';
  */
 export class GameplayScreen implements Screen {
     private state: DuelState = { phase: 'ready' };
-    private bounds: Rect;
-    private backdrop: Graphics;
-    private player: Gunslinger;
-    private opponent: Gunslinger;
+    private backdrop: Sprite;
+    private player: Gunfighter;
+    private opponent: Gunfighter;
     private headline: Text;
     private detail: Text;
     private prompt: Text;
     private subscriptions: Unsubscribe[] = [];
 
     init(context: ScreenContext, _params: void): void {
-        const { world, ui, input, keyboard, responsive } = context;
+        const { world, ui, assets, input, keyboard, responsive } = context;
 
-        this.bounds = responsive.visibleBounds;
-        this.backdrop = new Graphics();
-        this.player = new Gunslinger(DUEL_COLORS.player, 1);
+        this.backdrop = createTextureBackground(assets.texture(ASSETS.town), responsive, 1, PIXEL);
+        this.player = new Gunfighter(assets, 'gunslinger');
         this.player.position.set(DUEL_VIEW.playerX, DUEL_VIEW.groundY);
-        this.opponent = new Gunslinger(DUEL_COLORS.opponent, -1);
+        this.opponent = new Gunfighter(assets, 'outlaw');
         this.opponent.position.set(DUEL_VIEW.opponentX, DUEL_VIEW.groundY);
         world.addChild(this.backdrop, this.player, this.opponent);
 
+        // Kept in the plain sky, above the sun and the shop signs.
         this.headline = createLabel('', { fontSize: 72 });
-        this.headline.position.set(SCREEN_CENTER.x, 210);
+        this.headline.position.set(SCREEN_CENTER.x, 88);
         this.detail = createLabel('', { fontSize: 32, lineHeight: 48 });
-        this.detail.position.set(SCREEN_CENTER.x, 350);
+        this.detail.position.set(SCREEN_CENTER.x, 200);
         this.prompt = createLabel('', { fontSize: 24 });
         this.prompt.position.set(SCREEN_CENTER.x, 956);
         for (const label of [this.headline, this.detail, this.prompt]) {
@@ -63,15 +61,8 @@ export class GameplayScreen implements Screen {
         this.show();
     }
 
-    update(dt: number): void {
+    update(): void {
         this.setState(tickDuel(this.state, performance.now()));
-        this.player.update(dt);
-        this.opponent.update(dt);
-    }
-
-    onResize(viewport: ViewportMetrics): void {
-        this.bounds = viewport.visibleBounds;
-        this.drawBackdrop();
     }
 
     destroy(): void {
@@ -91,18 +82,21 @@ export class GameplayScreen implements Screen {
 
     /** Redraw for the state just entered. Runs once per phase change, not per frame. */
     private show(): void {
-        this.drawBackdrop();
+        // The whole town changes on the signal, so it reads without reading.
+        this.backdrop.tint = this.state.phase === 'draw' ? DUEL_COLORS.signalTint : 0xffffff;
 
         switch (this.state.phase) {
             case 'ready':
                 this.setText('QUICK DRAW', 'Wait for the signal,\nthen shoot first.', 'Tap or Space to start');
                 break;
             case 'waiting':
-                this.player.reset();
-                this.opponent.reset();
+                this.player.setPose('idle');
+                this.opponent.setPose('idle');
                 this.setText('Steady...', '', '');
                 break;
             case 'draw':
+                this.player.setPose('draw');
+                this.opponent.setPose('draw');
                 this.setText('DRAW!', '', '', DUEL_COLORS.signal);
                 break;
             case 'over':
@@ -119,18 +113,18 @@ export class GameplayScreen implements Screen {
         switch (outcome) {
             case 'perfect':
             case 'win':
-                this.player.shoot();
-                this.opponent.fall();
+                this.player.setPose('shoot');
+                this.opponent.setPose('hit');
                 if (outcome === 'perfect') this.setText('PERFECT!', times, again, DUEL_COLORS.signal);
                 else this.setText('YOU WIN', `${times}\nPerfect: ${DUEL.perfectMs} ms or less`, again);
                 break;
             case 'lose':
-                this.opponent.shoot();
-                this.player.fall();
+                this.opponent.setPose('shoot');
+                this.player.setPose('hit');
                 this.setText('TOO SLOW', times, again, DUEL_COLORS.danger);
                 break;
             case 'foul':
-                this.player.shoot();
+                this.player.setPose('shoot');
                 this.setText('FOUL!', 'You drew too early.', again, DUEL_COLORS.danger);
                 break;
         }
@@ -141,16 +135,5 @@ export class GameplayScreen implements Screen {
         this.headline.style.fill = color;
         this.detail.text = detail;
         this.prompt.text = prompt;
-    }
-
-    private drawBackdrop(): void {
-        const { x, y, width, height } = this.bounds;
-        const { groundY } = DUEL_VIEW;
-        // The whole sky changes on the signal, so it reads without reading.
-        const sky = this.state.phase === 'draw' ? DUEL_COLORS.skySignal : DUEL_COLORS.sky;
-        this.backdrop
-            .clear()
-            .rect(x, y, width, groundY - y).fill(sky)
-            .rect(x, groundY, width, y + height - groundY).fill(DUEL_COLORS.ground);
     }
 }

@@ -54,7 +54,7 @@ src/game/
 ├── components/            Reusable components (Spin, Pulse) — copy-paste examples
 │   ├── Pulse.ts           Sine scale pulse
 │   └── Spin.ts            Continuous rotation
-├── display/               Game-specific display objects (Gunslinger)
+├── display/               Game-specific display objects (Gunfighter)
 ├── logic/                 Pure game rules, no Pixi (duel.ts)
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
 │   └── DesignGuideline.ts Responsive guideline: design area, letterbox, breakpoint badge (toggle G)
@@ -152,8 +152,8 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   and the input event's own timestamp for shots, so reaction times are not frame-rounded.
 - `DUEL` in `config.ts` holds every timing and the perfect rule (a win at or under
   `perfectMs`). The values are first guesses, meant to be tuned.
-- `src/game/display/Gunslinger.ts` draws both duelists from placeholder blocks; `DUEL_COLORS` and `DUEL_VIEW`
-  in `config.ts` hold their colors, placement and animation times.
+- `src/game/display/Gunfighter.ts` draws both duelists; `DUEL_COLORS` and `DUEL_VIEW` in
+  `config.ts` hold the signal tint, text colors and placement.
 
 `PreloaderScreen` loads the display font, then transitions with
 `await screens.start(SCREENS.Gameplay)`.

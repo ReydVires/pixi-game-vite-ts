@@ -87,27 +87,19 @@ export const DUEL: DuelRules = {
     restartLockMs: 600,
 };
 
-/** Colors of the placeholder duel art, by role. */
+/** Duel colors, by role. */
 export const DUEL_COLORS = {
-    sky: 0xe08a4a,
-    skySignal: 0xb3261e,
-    ground: 0x8a5a34,
-    leather: 0x4a2c1a,
-    skin: 0xe8b88a,
-    gun: 0x2b2b33,
-    player: 0x2f6f9f,
-    opponent: 0x3a3a3a,
-    signal: 0xffd23f,
-    danger: 0xff6b57,
+    signal: COLORS.gold,
+    danger: COLORS.orange,
+    /** Multiplied over the town while the signal is up. */
+    signalTint: 0xff5a4a,
 } as const;
 
-/** Placement and animation of the duel. Presentation only: never affects the rules. */
+/** Placement of the duel. Presentation only: never affects the rules. */
 export const DUEL_VIEW = {
     groundY: 860,
     playerX: 170,
     opponentX: GAME_WIDTH - 170,
-    muzzleFlashMs: 120,
-    fallMs: 350,
 } as const;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */

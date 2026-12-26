@@ -24,6 +24,22 @@ export interface DifficultyRules {
     readonly floorMaxMs: number;
     /** Share of the remaining distance to the floor closed by each level, 0..1. */
     readonly step: number;
+    /** Twists added on the way up, lowest level first. The highest one reached applies. */
+    readonly stages: readonly DuelStage[];
+}
+
+/** The twists of a range of levels. */
+export interface DuelStage {
+    /** First level it applies to. */
+    readonly fromLevel: number;
+    readonly fakesMin: number;
+    readonly fakesMax: number;
+    readonly yieldChance: number;
+    /**
+     * Added to both the opponent's shot time and the perfect limit, because
+     * deciding whether to shoot takes longer than reacting.
+     */
+    readonly readMs: number;
 }
 
 export interface Progress {
@@ -42,7 +58,12 @@ export function levelOf(progress: Progress): number {
     return progress.streak + 1;
 }
 
-/** The rules of one round: the base game, sped up by `level`, then bent by the weapon. */
+/** The stage a level is in, or `null` before the first one. */
+export function stageOf<S extends DuelStage>(level: number, stages: readonly S[]): S | null {
+    return stages.reduce<S | null>((found, stage) => (stage.fromLevel <= level ? stage : found), null);
+}
+
+/** The rules of one round: the base game, sped up and twisted by `level`, then bent by the weapon. */
 export function rulesFor(
     base: DuelRules,
     difficulty: DifficultyRules,
@@ -51,13 +72,18 @@ export function rulesFor(
 ): DuelRules {
     const left = (1 - difficulty.step) ** (level - 1);
     const faster = (start: number, floor: number): number => floor + (start - floor) * left;
+    const stage = stageOf(level, difficulty.stages);
+    const readMs = stage?.readMs ?? 0;
 
     return {
         ...base,
-        opponentMinMs: faster(base.opponentMinMs, difficulty.floorMinMs) + weapon.opponentDelayMs,
-        opponentMaxMs: faster(base.opponentMaxMs, difficulty.floorMaxMs) + weapon.opponentDelayMs,
-        perfectMs: base.perfectMs + weapon.perfectBonusMs,
+        opponentMinMs: faster(base.opponentMinMs, difficulty.floorMinMs) + readMs + weapon.opponentDelayMs,
+        opponentMaxMs: faster(base.opponentMaxMs, difficulty.floorMaxMs) + readMs + weapon.opponentDelayMs,
+        perfectMs: base.perfectMs + readMs + weapon.perfectBonusMs,
         spareShots: base.spareShots + weapon.spareShots,
+        fakesMin: stage?.fakesMin ?? base.fakesMin,
+        fakesMax: stage?.fakesMax ?? base.fakesMax,
+        yieldChance: stage?.yieldChance ?? base.yieldChance,
     };
 }
 
@@ -67,7 +93,7 @@ export function recordOutcome<W extends WeaponRules>(
     outcome: DuelOutcome,
     weapons: readonly W[],
 ): { progress: Progress; unlocked: W | null } {
-    if (outcome === 'lose' || outcome === 'foul') {
+    if (outcome === 'lose' || outcome === 'foul' || outcome === 'wronged') {
         return { progress: { ...progress, streak: 0 }, unlocked: null };
     }
 

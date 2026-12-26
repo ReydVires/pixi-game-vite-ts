@@ -1,6 +1,6 @@
 import type { ColorSource } from 'pixi.js';
 import type { DuelRules } from './logic/duel';
-import type { DifficultyRules, WeaponRules } from './logic/progress';
+import type { DifficultyRules, DuelStage, WeaponRules } from './logic/progress';
 
 /** Logical game resolution. Portrait by default. */
 export const GAME_WIDTH = 768;
@@ -109,6 +109,28 @@ export const SHOT_FEEL = {
     pitchSpread: 0.06,
 } as const;
 
+/** One way to bait an early shot. It never turns the town red: only the real signal does. */
+export interface FakeOutLook {
+    readonly id: string;
+    /** Shown as a headline styled like the signal. At most 10 characters. */
+    readonly word?: string;
+    /** Small caption for a noise, so it still works with the sound off. */
+    readonly caption?: string;
+    /** The opponent jerks toward his gun. */
+    readonly feint?: boolean;
+    readonly sound?: 'rustle' | 'crow' | 'bell' | 'slam';
+}
+
+/** Every fake-out. Each is equally likely; list one twice to see it more. */
+export const FAKE_OUTS: readonly FakeOutLook[] = [
+    { id: 'feint', feint: true, sound: 'rustle' },
+    { id: 'drink', word: 'DRINK!' },
+    { id: 'drat', word: 'DRAT!' },
+    { id: 'crow', caption: 'CAW! CAW!', sound: 'crow' },
+    { id: 'bell', caption: 'DONG!', sound: 'bell' },
+    { id: 'slam', caption: 'SLAM!', sound: 'slam' },
+];
+
 /**
  * Duel rules. TUNE ME: every number here is a first guess, not a playtested
  * value. All times are in milliseconds.
@@ -126,17 +148,54 @@ export const DUEL: DuelRules = {
     restartLockMs: 600,
     // Early shots forgiven. Weapons can add to this.
     spareShots: 0,
+    // Fake-outs and yielding opponents are off here; `DIFFICULTY.stages` brings them in.
+    fakesMin: 0,
+    fakesMax: 0,
+    yieldChance: 0,
+    fakePool: FAKE_OUTS.map(({ id }) => id),
+    fakeMs: 550,
+    fakeGapMinMs: 800,
+    fakeGapMaxMs: 2200,
+    fooledMs: 350,
+    // Of the opponents who yield, how many are lawmen.
+    lawmanShare: 0.5,
+    // Hold fire this long to spare one. Longer than any opponent takes to shoot.
+    holdMs: 1200,
 };
+
+/** A stage, plus the hint shown on its first level: two lines of at most 24 characters. */
+export interface StageInfo extends DuelStage {
+    readonly hint?: string;
+}
 
 /**
  * Rising difficulty. TUNE ME, as with `DUEL`. Each win in a row is a level, and
  * each level moves the opponent's shot time from `DUEL` toward this floor. The
  * floor is near the limit of human reactions: lower and high levels turn unfair.
  */
-export const DIFFICULTY: DifficultyRules = {
+export const DIFFICULTY: Omit<DifficultyRules, 'stages'> & { readonly stages: readonly StageInfo[] } = {
     floorMinMs: 270,
     floorMaxMs: 350,
     step: 0.12,
+    stages: [
+        {
+            fromLevel: 3,
+            fakesMin: 1,
+            fakesMax: 1,
+            yieldChance: 0,
+            readMs: 0,
+            hint: 'Beware of fakes. Shoot\nonly when it turns red.',
+        },
+        {
+            fromLevel: 5,
+            fakesMin: 0,
+            fakesMax: 1,
+            yieldChance: 0.25,
+            readMs: 120,
+            hint: 'Hands up, or a badge?\nThen hold your fire.',
+        },
+        { fromLevel: 7, fakesMin: 0, fakesMax: 2, yieldChance: 0.25, readMs: 120 },
+    ],
 };
 
 /** Where wins, level and weapon are remembered. Bump the version if the shape changes. */
@@ -175,7 +234,7 @@ export const SCREENS = {
 export const ASSETS = {
     /** Dusk town street, 480x424 art pixels: larger than the screen so it can bleed past it. */
     town: { alias: 'town', src: 'assets/town.png' },
-    /** Character sheets, one row of `POSES`, each frame `FRAME` art pixels. */
+    /** Character sheets, one row of `POSES` (opponents add `OPPONENT_POSES`), each frame `FRAME` art pixels. */
     gunslinger: { alias: 'gunslinger', src: 'assets/gunslinger.png' },
     gunslingerRifle: { alias: 'gunslinger-rifle', src: 'assets/gunslinger-rifle.png' },
     gunslingerShotgun: { alias: 'gunslinger-shotgun', src: 'assets/gunslinger-shotgun.png' },
@@ -186,6 +245,12 @@ export const ASSETS = {
 
 /** Character poses, in the order they appear on every character sheet. */
 export const POSES = ['idle', 'draw', 'shoot', 'hit'] as const;
+
+/**
+ * Poses that follow `POSES` on the opponents' sheets. `yield` is hands up for the
+ * outlaw and a badge held out for the lawman; `shot` is `hit` without a gun.
+ */
+export const OPPONENT_POSES = ['feint', 'yield', 'shot'] as const;
 
 /** Character sheet geometry, in art pixels. */
 export const FRAME = {

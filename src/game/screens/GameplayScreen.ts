@@ -9,22 +9,29 @@ import {
     DUEL,
     DUEL_COLORS,
     DUEL_VIEW,
+    FAKE_OUTS,
     PIXEL,
     SCREEN_CENTER,
     WEAPONS,
 } from '../config';
-import type { ShotVoice, Weapon } from '../config';
+import type { FakeOutLook, ShotVoice, Weapon } from '../config';
 import { createColorBackground, createTextureBackground } from '../core/display/Background';
 import { createLabel } from '../core/display/Label';
 import type { Unsubscribe } from '../core/responsive/layout';
 import type { Screen, ScreenContext } from '../core/screens/Screen';
 import { Gunfighter } from '../display/Gunfighter';
+import type { GunfighterSheet } from '../display/Gunfighter';
 import { WeaponPicker } from '../display/WeaponPicker';
-import { betweenRounds, pressTrigger, tickDuel } from '../logic/duel';
+import { betweenRounds, fakeAt, pressTrigger, tickDuel } from '../logic/duel';
 import type { DuelResult, DuelRules, DuelState } from '../logic/duel';
-import { cycleWeapon, levelOf, recordOutcome, rulesFor } from '../logic/progress';
+import { cycleWeapon, levelOf, recordOutcome, rulesFor, stageOf } from '../logic/progress';
 import type { Progress } from '../logic/progress';
 import { loadProgress, saveProgress } from '../store';
+
+/** Every opponent looks like this until the signal, so a lawman can't be told apart early. */
+const STRANGER: GunfighterSheet = { sheet: 'outlaw', facing: -1 };
+/** Who the stranger turns out to be when he shows his badge. */
+const LAWMAN: GunfighterSheet = { sheet: 'lawman', facing: -1 };
 
 /**
  * One quick-draw round: wait for the signal, shoot first, see the result, go
@@ -34,6 +41,8 @@ import { loadProgress, saveProgress } from '../store';
  */
 export class GameplayScreen implements Screen {
     private state: DuelState = { phase: 'ready' };
+    /** The fake-out on screen. */
+    private fake: FakeOutLook | null = null;
     private progress: Progress = loadProgress();
     /** Rules of the round being played, or of the next one between rounds. */
     private rules: DuelRules = this.nextRules();
@@ -60,7 +69,7 @@ export class GameplayScreen implements Screen {
         this.haze.alpha = DUEL_VIEW.pickerHaze;
         this.player = new Gunfighter(assets, { ...this.weapon, facing: 1 });
         this.player.position.set(DUEL_VIEW.playerX, DUEL_VIEW.groundY);
-        this.opponent = new Gunfighter(assets, { sheet: 'lawman', facing: -1 });
+        this.opponent = new Gunfighter(assets, STRANGER);
         this.opponent.position.set(DUEL_VIEW.opponentX, DUEL_VIEW.groundY);
 
         // Shots shake the scene; the backdrop stays outside it so its edges never show.
@@ -111,7 +120,9 @@ export class GameplayScreen implements Screen {
 
     update(dt: number): void {
         // The rules run on the real clock, so a freeze on a hit can't change a reaction time.
-        this.setState(tickDuel(this.state, performance.now()));
+        const now = performance.now();
+        this.setState(tickDuel(this.state, now, this.rules));
+        this.setFake(FAKE_OUTS.find(({ id }) => id === fakeAt(this.state, now)?.id) ?? null);
         this.effects.step(dt);
     }
 
@@ -173,6 +184,43 @@ export class GameplayScreen implements Screen {
         else this.show();
     }
 
+    /** Start or end a fake-out. The town keeps its colors: only the real signal turns it red. */
+    private setFake(next: FakeOutLook | null): void {
+        const last = this.fake;
+        if (next === last) return;
+        this.fake = next;
+
+        // Whatever ended the wait has already redrawn everything.
+        if (this.state.phase !== 'waiting') return;
+
+        if (last) {
+            this.opponent.setPose('idle');
+            this.banner.text = '';
+            // A forgiven early shot may have replaced the word; leave that up.
+            if (last.word && this.headline.text === last.word) this.setText('Steady...', '', '');
+        }
+        if (next) {
+            if (next.feint) this.opponent.setPose('feint');
+            if (next.word) this.setText(next.word, '', '', DUEL_COLORS.signal);
+            if (next.caption) this.banner.text = next.caption;
+            if (next.sound) this.audio.play(SFX[next.sound]);
+        }
+    }
+
+    /** The hint for a stage's twist, shown while waiting on its first level only. */
+    private get hint(): string {
+        const level = levelOf(this.progress);
+        const stage = stageOf(level, DIFFICULTY.stages);
+        return stage?.fromLevel === level ? (stage.hint ?? '') : '';
+    }
+
+    /** The opponent gives up, or turns out to be a lawman. Shown on the very frame of the signal. */
+    private showYield(intent: 'surrender' | 'lawman'): void {
+        if (intent === 'lawman') this.opponent.setSheet(LAWMAN);
+        this.opponent.setPose('yield');
+        this.audio.play(intent === 'lawman' ? SFX.badge : SFX.gunDrop);
+    }
+
     /** Redraw for the state just entered. Runs once per phase change, not per frame. */
     private show(): void {
         // The whole town changes on the signal, so it reads without reading.
@@ -192,12 +240,14 @@ export class GameplayScreen implements Screen {
                 // A weapon just unlocked is drawn from here on, not halfway through the winning shot.
                 this.equip();
                 this.player.setPose('idle');
+                this.opponent.setSheet(STRANGER);
                 this.opponent.setPose('idle');
-                this.setText('Steady...', '', '');
+                this.setText('Steady...', this.hint, '');
                 break;
             case 'draw':
                 this.player.setPose('draw');
-                this.opponent.setPose('draw');
+                if (this.state.round.intent === 'shoot') this.opponent.setPose('draw');
+                else this.showYield(this.state.round.intent);
                 this.setText('DRAW!', '', '', DUEL_COLORS.signal);
                 break;
             case 'over':
@@ -212,7 +262,7 @@ export class GameplayScreen implements Screen {
         if (this.state.phase === 'waiting') this.setText('TOO EARLY!', 'Forgiven. Hold...', '', DUEL_COLORS.danger);
     }
 
-    private showResult({ outcome, reactionMs, opponentMs }: DuelResult): void {
+    private showResult({ outcome, reactionMs, opponentMs, intent, fooled }: DuelResult): void {
         // Read before the win is counted: these belong to the round just played.
         const { perfectMs } = this.rules;
         const { voice } = this.weapon;
@@ -237,7 +287,22 @@ export class GameplayScreen implements Screen {
                 break;
             case 'foul':
                 this.shoot(this.player, this.opponent, false, voice);
-                this.setText('FOUL!', `You drew too early.${fallen}`, again, DUEL_COLORS.danger);
+                this.setText(
+                    'FOUL!',
+                    `${fooled ? 'You fell for a fake.' : 'You drew too early.'}${fallen}`,
+                    again,
+                    DUEL_COLORS.danger,
+                );
+                break;
+            case 'spared':
+                this.player.setPose('idle');
+                if (intent === 'lawman') this.setText('GOOD EYE!', 'He was a lawman.\nYou held your fire.', again);
+                else this.setText('MERCY!', 'He gave up.\nYou held your fire.', again);
+                break;
+            case 'wronged':
+                this.shoot(this.player, this.opponent, true, voice);
+                if (intent === 'lawman') this.setText('OUTLAWED!', `You shot a lawman.${fallen}`, again, DUEL_COLORS.danger);
+                else this.setText('DISGRACE!', `He had given up.${fallen}`, again, DUEL_COLORS.danger);
                 break;
         }
 
@@ -256,7 +321,7 @@ export class GameplayScreen implements Screen {
         this.effects.fire(muzzle, impact, voice);
         if (!lands) return;
 
-        target.setPose('hit');
+        target.setPose(target.pose === 'yield' ? 'shot' : 'hit');
         this.effects.hit(impact, muzzle);
     }
 

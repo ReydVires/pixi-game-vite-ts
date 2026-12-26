@@ -1,9 +1,12 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { PointData } from 'pixi.js';
-import { ASSETS, FRAME, PIXEL, POSES } from '../config';
+import { ASSETS, FRAME, OPPONENT_POSES, PIXEL, POSES } from '../config';
 import type { AssetLoader } from '../core/assets/AssetLoader';
 
-export type Pose = (typeof POSES)[number];
+const ALL_POSES = [...POSES, ...OPPONENT_POSES] as const;
+
+/** The gunslinger's sheets only hold `POSES`. */
+export type Pose = (typeof ALL_POSES)[number];
 
 /** A character sheet, and which way it is drawn: 1 faces right, -1 faces left. */
 export interface GunfighterSheet {
@@ -19,7 +22,7 @@ export class Gunfighter extends Container {
     muzzle: PointData = { x: 0, y: 0 };
 
     private readonly sprite = new Sprite();
-    private frames: Record<Pose, Texture>;
+    private frames: Partial<Record<Pose, Texture>>;
     private current: Pose = 'idle';
 
     constructor(
@@ -42,16 +45,18 @@ export class Gunfighter extends Container {
     setSheet({ sheet, facing, muzzle = FRAME.muzzle }: GunfighterSheet): void {
         const { source } = this.assets.texture(ASSETS[sheet]);
         const { width, height } = FRAME;
-        const frame = (pose: Pose): Texture =>
-            new Texture({ source, frame: new Rectangle(POSES.indexOf(pose) * width, 0, width, height) });
-
-        this.frames = { idle: frame('idle'), draw: frame('draw'), shoot: frame('shoot'), hit: frame('hit') };
+        this.frames = {};
+        ALL_POSES.slice(0, source.width / width).forEach((pose, i) => {
+            this.frames[pose] = new Texture({ source, frame: new Rectangle(i * width, 0, width, height) });
+        });
         this.muzzle = { x: muzzle.x * PIXEL * facing, y: -muzzle.y * PIXEL };
         this.setPose(this.current);
     }
 
     setPose(pose: Pose): void {
+        const frame = this.frames[pose];
+        if (!frame) throw new Error(`This character has no '${pose}' pose`);
         this.current = pose;
-        this.sprite.texture = this.frames[pose];
+        this.sprite.texture = frame;
     }
 }

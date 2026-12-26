@@ -2,12 +2,15 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { PointData } from 'pixi.js';
 import { SFX } from '../audio/sfx';
 import { SHOT_COLORS, SHOT_FEEL } from '../config';
+import type { ShotVoice } from '../config';
 import type { ScreenContext } from '../core/screens/Screen';
 import { Flash } from './Flash';
 import { MuzzleFlash } from './MuzzleFlash';
 import { Shake } from './Shake';
 import { Sparks } from './Sparks';
 
+/** The plain revolver, as `SHOT_FEEL` and the gunshot recipe describe it. */
+const PLAIN_VOICE: ShotVoice = { rate: 1, kick: 1 };
 /** Longest frame the effects will honour, so a tab switch doesn't swallow a shot. */
 const MAX_FRAME_MS = 50;
 /** Sparks skip their first instant: the freeze should catch them flying, not as one dot. */
@@ -54,19 +57,19 @@ export class ShotEffects {
         scene.addChild(layer);
     }
 
-    /** The gun goes off at `from`, aimed at `toward`. */
-    fire(from: PointData, toward: PointData): void {
+    /** The gun goes off at `from`, aimed at `toward`. `voice` makes it a bigger or smaller gun. */
+    fire(from: PointData, toward: PointData, voice: ShotVoice = PLAIN_VOICE): void {
         const angle = Math.atan2(toward.y - from.y, toward.x - from.x);
 
         this.muzzle.start(from.x, from.y, angle);
         this.sparks.emit({ ...SHOT_FEEL.smoke, ...pointOf(from), color: SHOT_COLORS.smoke, cone: [angle, 0.7] });
-        this.shake.start(SHOT_FEEL.fireShake);
+        this.shake.start({ ...SHOT_FEEL.fireShake, amplitude: SHOT_FEEL.fireShake.amplitude * voice.kick });
         if (this.flashWait <= 0) {
             this.coverScreen();
             this.flash.start();
             this.flashWait = SHOT_FEEL.screenFlash.minGapMs;
         }
-        this.context.audio.play(SFX.gunshot, { rate: this.randomRate() });
+        this.context.audio.play(SFX.gunshot, { rate: voice.rate * this.randomRate() });
     }
 
     /** The bullet lands at `at`, having come from `from`. */

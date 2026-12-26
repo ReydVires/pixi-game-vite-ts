@@ -17,11 +17,53 @@ export const SCREEN_CENTER = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
  */
 export const BREAKPOINTS = { tablet: 600, desktop: 900 } as const;
 
-/** Palette used by the screens. */
+/**
+ * Size of one art pixel in design units, so the screen is 192x256 art pixels.
+ * Draw sprites at 1x and scale them by this; keep shapes and positions on
+ * multiples of it so everything shares one pixel grid.
+ */
+export const PIXEL = 4;
+
+/** Wild West palette. Everything on screen should use one of these. */
 export const COLORS = {
-    clear: 0x028af8,
-    white: 0xffffff,
-    black: 0x000000,
+    /** Backdrop; also set in `index.html` (theme-color) and `public/style.css` (splash). */
+    clear: 0x6b3a2e,
+
+    // Darks and leathers
+    ink: 0x1a1016,
+    darkBrown: 0x3b2027,
+    brown: 0x6b3a2e,
+    leather: 0x9c5a3c,
+
+    // Sand and paper
+    tan: 0xc98a55,
+    sand: 0xe6b877,
+    cream: 0xf7e3b5,
+    white: 0xfff8e7,
+    skin: 0xe0a070,
+
+    // Hot accents
+    blood: 0x7a1f2b,
+    red: 0xc0392f,
+    orange: 0xe8703a,
+    gold: 0xf6b042,
+
+    // Dusk sky
+    dusk: 0x3d2645,
+    plum: 0x6d3355,
+    rose: 0xb0505f,
+
+    // Cool tones
+    navy: 0x23304a,
+    denim: 0x3f5f7f,
+    sky: 0x7fa6b0,
+    darkGreen: 0x3a4a35,
+    sage: 0x7a8450,
+
+    // Metal
+    darkGrey: 0x47434d,
+    steel: 0x8a8791,
+    silver: 0xc9c6c4,
 } as const;
 
 /** Color shown before the first screen draws anything. */
@@ -44,7 +86,13 @@ export const ASSETS = {
 } as const;
 
 /** Bundled text face. The preloader loads it before any label is created. */
-export const FONT_FAMILY = 'Titan One';
+export const FONT_FAMILY = 'Press Start 2P';
+
+/**
+ * The font's glyphs are drawn on an 8x8 grid. Text is only crisp when its size
+ * is a multiple of this: 32 gives font pixels exactly one `PIXEL` wide.
+ */
+export const FONT_GRID = 8;
 
 /**
  * Registry of bundled web fonts. Drop a `.woff2` into `public/assets/fonts/`
@@ -53,7 +101,7 @@ export const FONT_FAMILY = 'Titan One';
 export const FONTS = {
     display: {
         alias: 'font-display',
-        src: 'assets/fonts/titan-one.woff2',
+        src: 'assets/fonts/press-start-2p.woff2',
         family: FONT_FAMILY,
     },
 } as const;

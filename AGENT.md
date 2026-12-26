@@ -26,6 +26,7 @@ is the concise source of truth for the current implementation.**
 | `yarn dev-nolog` | Dev server without the launcher wrapper (does not open a browser) |
 | `yarn build` | Optimized production build into `dist/` |
 | `yarn tsc --noEmit` | Type-check only (the build does **not** type-check) |
+| `yarn size` | Production build + bundle size report (raw/gzip per file; game footprint vs 13 KB nice-to-have) |
 
 This project uses **Yarn 1 (Classic)**, pinned via the `packageManager` field and
 provided by Corepack (`corepack enable` once). Use `yarn.lock`; do not reintroduce
@@ -193,3 +194,11 @@ Nothing in the template currently uses `Pulse` or `Spin`; they are kept in
 3. The affected flow works in the dev server (`yarn dev-nolog` →
    http://localhost:8080): Preloader → Gameplay.
 4. No console errors and no leaked subscriptions on screen transitions.
+5. (Nice to have) `yarn size`: note the game footprint (code + media, engine excluded);
+   the 13 KB zipped target is advisory, not a gate.
+
+Workspace skills for common game tasks live in `.github/skills/` (gameplay-loop,
+input-and-pause, responsive-layout, assets-and-fonts, game-feel, pixi-v8-cookbook, audio,
+persistence, game-rules-tests, pooling-and-perf, ui-menus-hud, build-and-deploy,
+verify-change). Each fact has one owner skill; other skills link (`see \`<skill>\``) instead
+of restating it — follow the same rule when adding a skill.

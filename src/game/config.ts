@@ -148,6 +148,8 @@ export const DUEL_COLORS = {
     danger: COLORS.orange,
     /** Multiplied over the town while the signal is up. */
     signalTint: 0xff5a4a,
+    /** Laid over the town to push it back behind the duelists. */
+    haze: COLORS.dusk,
 } as const;
 
 /** Placement of the duel. Presentation only: never affects the rules. */
@@ -155,6 +157,8 @@ export const DUEL_VIEW = {
     groundY: 860,
     playerX: 170,
     opponentX: GAME_WIDTH - 170,
+    /** Strength of the haze over the town, 0..1: normally, and from a shot until the next round. */
+    haze: { calm: 0.25, shot: 0.6 },
 } as const;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */
@@ -237,7 +241,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         perfectBonusMs: 0,
         spareShots: 0,
         sheet: 'gunslingerRifle',
-        muzzle: { x: 34, y: 54 },
+        muzzle: { x: 25, y: 51 },
         voice: { rate: 1.2, kick: 1.2 },
     },
     {
@@ -248,7 +252,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         perfectBonusMs: 0,
         spareShots: 1,
         sheet: 'gunslingerShotgun',
-        muzzle: { x: 31, y: 54 },
+        muzzle: { x: 19, y: 35 },
         voice: { rate: 0.75, kick: 1.7 },
     },
     {
@@ -259,7 +263,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         perfectBonusMs: 40,
         spareShots: 0,
         sheet: 'gunslingerGolden',
-        muzzle: { x: 28, y: 53 },
+        muzzle: { x: 27, y: 60 },
         voice: { rate: 1.08, kick: 1.3 },
     },
 ];

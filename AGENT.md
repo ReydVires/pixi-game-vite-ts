@@ -127,7 +127,8 @@ declares the shape via `implements Screen<Params>`. Params are **per-transition
 only**; for durable state create a store in `Game.ts`.
 
 **Config** — `GAME_WIDTH/GAME_HEIGHT` (768×1024 portrait), `SCREEN_CENTER`,
-`COLORS` (a small starter palette: `clear`/`white`/`black`), `SCREENS` (currently
+`PIXEL` (one art pixel = 4 design units),
+`COLORS` (the Wild West palette), `FONT_GRID` (font sizes must be multiples of 8), `SCREENS` (currently
 `Preloader` and `Gameplay`), `ASSETS`, `FONTS`/`FONT_FAMILY` and `BREAKPOINTS`.
 All tunables belong here rather than inline in screens.
 

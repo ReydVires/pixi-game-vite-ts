@@ -33,18 +33,19 @@ world.addChild(sprite);
 
 ## Fonts
 
-- `FONT_FAMILY` (Titan One) and `FONTS.display` are already registered; the preloader
+- `FONT_FAMILY` (Press Start 2P) and `FONTS.display` are already registered; the preloader
   calls `await assets.loadFont(FONTS.display)`.
 - **Text created before the font loads falls back silently.** Do not create `Text` /
   `createLabel` in `PreloaderScreen` before `loadFont` resolves; a new screen is safe
   because the preloader only transitions after loading.
+- Keep `fontSize` a multiple of `FONT_GRID` (8), or the pixel glyphs blur.
 - To change the face: drop a `.woff2` in `public/assets/fonts/`, add a `FONTS` entry with
   `{ alias, src, family }`, update `FONT_FAMILY`, keep the licence file alongside.
 
 ## Asset weight
 
 Everything under `public/` ships in the build. Prefer `Graphics` drawing and SVG over
-bitmaps and reuse one texture; the bundled `titan-one.woff2` is ~10.5 KB and `logo.svg`
+bitmaps and reuse one texture; the bundled `press-start-2p.woff2` is ~12 KB and `logo.svg`
 ~5 KB.
 
 ## Removing the example logo

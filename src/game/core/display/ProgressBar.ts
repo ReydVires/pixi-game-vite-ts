@@ -1,12 +1,12 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { COLORS } from '../../config';
+import { COLORS, PIXEL } from '../../config';
 
 export interface ProgressBarOptions {
-    /** Total width in px. @default 468 */
+    /** Total width in px. @default 464 */
     width?: number;
     /** Total height in px. @default 32 */
     height?: number;
-    /** Fill height in px. @default 28 */
+    /** Fill height in px. @default 16 */
     fillHeight?: number;
     /** Time the fill needs to catch up with the target, in ms. @default 200 */
     smoothingMs?: number;
@@ -31,20 +31,24 @@ export class ProgressBar {
     private destroyed = false;
 
     constructor(options: ProgressBarOptions = {}) {
-        const { width = 468, height = 32, fillHeight = 28, smoothingMs = 200 } = options;
+        const { width = 464, height = 32, fillHeight = 16, smoothingMs = 200 } = options;
 
-        this.trackWidth = width - 4;
+        // One art pixel of border plus one of gap on each side.
+        this.trackWidth = width - PIXEL * 4;
         this.smoothingMs = smoothingMs;
 
         const outline = new Graphics()
-            .rect(0.5, 0.5, width - 1, height - 1)
-            .stroke({ width: 1, color: COLORS.white });
+            .rect(0, 0, width, height)
+            .fill(COLORS.ink)
+            .rect(0, 0, width, height)
+            .stroke({ width: PIXEL, color: COLORS.cream, alignment: 1 });
         outline.position.set(-width / 2, -height / 2);
 
         this.fill = new Sprite({ texture: Texture.WHITE });
         this.fill.anchor.set(0, 0.5);
-        this.fill.position.set(-width / 2 + 2, 0);
-        this.fill.width = 4;
+        this.fill.tint = COLORS.gold;
+        this.fill.position.set(-width / 2 + PIXEL * 2, 0);
+        this.fill.width = PIXEL;
         this.fill.height = fillHeight;
 
         this.view.addChild(outline, this.fill);
@@ -68,7 +72,8 @@ export class ProgressBar {
     update(dt: number): void {
         if (this.value < this.target) {
             this.value = Math.min(this.target, this.value + dt / this.smoothingMs);
-            this.fill.width = 4 + (this.trackWidth - 4) * this.value;
+            // Grow in whole art pixels rather than sliding smoothly.
+            this.fill.width = Math.max(PIXEL, Math.floor((this.trackWidth * this.value) / PIXEL) * PIXEL);
         }
 
         if (this.value >= this.target) this.resolveSettle();

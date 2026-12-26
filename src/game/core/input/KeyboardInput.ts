@@ -1,7 +1,17 @@
 import type { Unsubscribe } from '../responsive/layout';
 
 /** Keys the game listens for, by `KeyboardEvent.code`. */
-export type KeyCode = 'Escape' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'KeyA' | 'KeyD' | 'KeyW' | 'KeyS';
+export type KeyCode =
+    | 'Escape'
+    | 'ArrowLeft'
+    | 'ArrowRight'
+    | 'ArrowUp'
+    | 'ArrowDown'
+    | 'KeyA'
+    | 'KeyD'
+    | 'KeyW'
+    | 'KeyS'
+    | 'KeyG';
 
 /**
  * Keyboard input scoped to a screen.

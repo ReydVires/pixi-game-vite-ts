@@ -1,12 +1,14 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Application } from 'pixi.js';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { KeyboardInput } from '../core/input/KeyboardInput';
+import type { KeyCode } from '../core/input/KeyboardInput';
 import { designRect } from '../core/responsive/layout';
 import type { Unsubscribe } from '../core/responsive/layout';
 import type { Responsive, ViewportMetrics } from '../core/responsive/Responsive';
 
 /** Key (by `KeyboardEvent.code`) that shows and hides the guideline. */
-export const GUIDELINE_TOGGLE_KEY = 'KeyG';
+export const GUIDELINE_TOGGLE_KEY: KeyCode = 'KeyG';
 
 /**
  * Dev-only palette, kept local so this tool never depends on the game's
@@ -42,7 +44,9 @@ export class DesignGuideline {
             fill: 0xffffff,
         },
     });
+    private readonly keyboard = new KeyboardInput();
     private readonly stopResize: Unsubscribe;
+    private stopKey: Unsubscribe | null = null;
     private attached = false;
     private destroyed = false;
     private shown = false;
@@ -50,7 +54,7 @@ export class DesignGuideline {
     constructor(
         private readonly app: Application,
         private readonly responsive: Responsive,
-        private readonly toggleKey: string = GUIDELINE_TOGGLE_KEY,
+        private readonly toggleKey: KeyCode = GUIDELINE_TOGGLE_KEY,
     ) {
         this.layer.label = 'dev:guideline';
         this.layer.visible = this.shown;
@@ -73,7 +77,7 @@ export class DesignGuideline {
 
         this.app.stage.addChild(this.layer);
         if (this.shown) this.redraw(this.responsive.viewport);
-        window.addEventListener('keydown', this.handleKeyDown);
+        this.stopKey = this.keyboard.onKeyDown(this.toggleKey, () => this.toggle());
     }
 
     /** Show the guideline if hidden, hide it if shown. */
@@ -89,15 +93,12 @@ export class DesignGuideline {
         this.destroyed = true;
         this.attached = false;
 
-        window.removeEventListener('keydown', this.handleKeyDown);
+        this.stopKey?.();
+        this.stopKey = null;
+        this.keyboard.destroy();
         this.stopResize();
         this.layer.destroy({ children: true });
     }
-
-    private readonly handleKeyDown = (event: KeyboardEvent): void => {
-        if (event.code !== this.toggleKey) return;
-        this.toggle();
-    };
 
     private redraw({ width, height, scale, orientation, breakpoint }: ViewportMetrics): void {
         const { x, y, width: designWidth, height: designHeight } = designRect(width, height, scale, GAME_WIDTH, GAME_HEIGHT);

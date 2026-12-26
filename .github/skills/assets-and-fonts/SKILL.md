@@ -1,6 +1,6 @@
 ---
 name: assets-and-fonts
-description: Add or load textures, images and web fonts in this PixiJS template — register in config.ts ASSETS/FONTS, preload in PreloaderScreen with progress, sync access via assets.texture(), font-before-text rule, and removing the example logo. Use when adding sprites, images, fonts, preloading, or fixing text that renders in a fallback font.
+description: Add or load textures, images and web fonts in this PixiJS template — register in config.ts ASSETS/FONTS, preload in PreloaderScreen with progress, sync access via assets.texture(), and the font-before-text rule. Use when adding sprites, images, fonts, preloading, or fixing text that renders in a fallback font.
 ---
 
 # Assets & fonts
@@ -16,11 +16,7 @@ export const ASSETS = {
 } as const;
 ```
 
-3. Preload in `PreloaderScreen.init()` before `screens.start(SCREENS.Gameplay)`:
-
-```ts
-await assets.load(ASSETS.sprite, (progress) => bar.setProgress(progress));
-```
+3. `PreloaderScreen` loads every `ASSETS` entry before Gameplay starts, so there is nothing to add there.
 
 4. Sync access later in any screen:
 
@@ -33,24 +29,20 @@ world.addChild(sprite);
 
 ## Fonts
 
-- `FONT_FAMILY` (Titan One) and `FONTS.display` are already registered; the preloader
+- `FONT_FAMILY` (Press Start 2P) and `FONTS.display` are already registered; the preloader
   calls `await assets.loadFont(FONTS.display)`.
 - **Text created before the font loads falls back silently.** Do not create `Text` /
   `createLabel` in `PreloaderScreen` before `loadFont` resolves; a new screen is safe
   because the preloader only transitions after loading.
+- Keep `fontSize` a multiple of `FONT_GRID` (8), or the pixel glyphs blur.
 - To change the face: drop a `.woff2` in `public/assets/fonts/`, add a `FONTS` entry with
   `{ alias, src, family }`, update `FONT_FAMILY`, keep the licence file alongside.
 
 ## Asset weight
 
 Everything under `public/` ships in the build. Prefer `Graphics` drawing and SVG over
-bitmaps and reuse one texture; the bundled `titan-one.woff2` is ~10.5 KB and `logo.svg`
+bitmaps and reuse one texture; the bundled `press-start-2p.woff2` is ~12 KB and `logo.svg`
 ~5 KB.
-
-## Removing the example logo
-
-When real art exists, delete the `logo` entry from `ASSETS`, the `await assets.load(ASSETS.logo, …)`
-line in `PreloaderScreen`, and `public/assets/logo.svg`.
 
 ## Related skills
 

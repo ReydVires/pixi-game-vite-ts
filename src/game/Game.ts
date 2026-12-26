@@ -1,4 +1,4 @@
-import { Application } from 'pixi.js';
+import { Application, TextureStyle } from 'pixi.js';
 import { registerSfx } from './audio/sfx';
 import { CLEAR_COLOR, GAME_HEIGHT, GAME_WIDTH, SCREENS } from './config';
 import { AssetLoader } from './core/assets/AssetLoader';
@@ -7,6 +7,10 @@ import { Responsive } from './core/responsive/Responsive';
 import { ScreenManager } from './core/screens/ScreenManager';
 import { DesignGuideline } from './dev/DesignGuideline';
 import { registerScreens } from './screens';
+
+// Sample every texture (sprites and text) with nearest-neighbour so pixel art
+// stays sharp when scaled. Must run before any texture is created.
+TextureStyle.defaultOptions.scaleMode = 'nearest';
 
 /** Options for {@link Game.start}. */
 export interface GameOptions {
@@ -52,7 +56,9 @@ export class Game {
             background: CLEAR_COLOR,
             resolution: devicePixelRatio,
             autoDensity: true,
-            antialias: true,
+            antialias: false,
+            // Snap sprites to whole screen pixels so they don't shimmer when moving.
+            roundPixels: true,
         });
 
         parent.appendChild(this.app.canvas);

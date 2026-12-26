@@ -1,7 +1,11 @@
 import { Graphics } from 'pixi.js';
+import { PIXEL } from '../config';
 import type { Component } from '../core/entities/Component';
 import { advance, alphaOf, burst } from '../rules/particles';
 import type { BurstOptions, Particle } from '../rules/particles';
+
+/** Onto the art's pixel grid, so sparks look drawn with the same brush. */
+const snap = (value: number): number => Math.round(value / PIXEL) * PIXEL;
 
 /**
  * Every live particle of one layer, drawn as chunky squares into a single
@@ -39,9 +43,10 @@ export class Sparks implements Component {
             const fade = alphaOf(particle);
             // Shrink as it fades, so a burst looks like it is losing energy
             // rather than switching off.
-            const size = particle.size * (0.4 + 0.6 * fade);
+            const half = particle.size * (0.4 + 0.6 * fade);
+            const side = Math.max(PIXEL, snap(half * 2));
             this.view
-                .rect(particle.x - size, particle.y - size, size * 2, size * 2)
+                .rect(snap(particle.x - half), snap(particle.y - half), side, side)
                 .fill({ color: particle.color, alpha: fade });
         }
     }

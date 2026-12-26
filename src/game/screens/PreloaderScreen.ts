@@ -7,9 +7,8 @@ import type { Screen, ScreenContext } from '../core/screens/Screen';
  * Draws a backdrop, loads the display font, then loads the game's assets behind
  * an animated progress bar before handing over to the gameplay screen.
  *
- * The progress-bar block below is the template to copy when you add your own
- * art: register the file in `ASSETS`, then `await assets.load(...)` it here so
- * later screens can read `assets.texture(...)` synchronously.
+ * Everything registered in `ASSETS` is loaded here, so later screens can read
+ * `assets.texture(...)` synchronously.
  */
 export class PreloaderScreen implements Screen {
     private bar: ProgressBar | null = null;
@@ -30,7 +29,10 @@ export class PreloaderScreen implements Screen {
         ui.addChild(bar.view);
         this.bar = bar;
 
-        await assets.load(ASSETS.logo, (progress) => bar.setProgress(progress));
+        const art = Object.values(ASSETS);
+        for (const [index, asset] of art.entries()) {
+            await assets.load(asset, (progress) => bar.setProgress((index + progress) / art.length));
+        }
         bar.setProgress(1);
         await bar.settle();
 

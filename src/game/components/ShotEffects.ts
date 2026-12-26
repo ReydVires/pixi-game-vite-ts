@@ -1,7 +1,7 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { PointData } from 'pixi.js';
 import { SFX } from '../audio/sfx';
-import { COLORS, SHOT_FEEL } from '../config';
+import { SHOT_COLORS, SHOT_FEEL } from '../config';
 import type { ScreenContext } from '../core/screens/Screen';
 import { Flash } from './Flash';
 import { MuzzleFlash } from './MuzzleFlash';
@@ -46,7 +46,7 @@ export class ShotEffects {
         private readonly context: Pick<ScreenContext, 'audio' | 'responsive'>,
     ) {
         this.shake = new Shake(scene);
-        this.overlay.tint = COLORS.muzzleCore;
+        this.overlay.tint = SHOT_COLORS.muzzleCore;
 
         const layer = new Container();
         layer.eventMode = 'none';
@@ -54,17 +54,12 @@ export class ShotEffects {
         scene.addChild(layer);
     }
 
-    /** True while the world is held still by a hit. */
-    get frozen(): boolean {
-        return this.freezeLeft > 0;
-    }
-
     /** The gun goes off at `from`, aimed at `toward`. */
     fire(from: PointData, toward: PointData): void {
         const angle = Math.atan2(toward.y - from.y, toward.x - from.x);
 
         this.muzzle.start(from.x, from.y, angle);
-        this.sparks.emit({ ...SHOT_FEEL.smoke, ...pointOf(from), color: COLORS.smoke, cone: [angle, 0.7] });
+        this.sparks.emit({ ...SHOT_FEEL.smoke, ...pointOf(from), color: SHOT_COLORS.smoke, cone: [angle, 0.7] });
         this.shake.start(SHOT_FEEL.fireShake);
         if (this.flashWait <= 0) {
             this.coverScreen();
@@ -80,10 +75,10 @@ export class ShotEffects {
 
         // Sparks spray back at the shooter; embers go everywhere.
         this.sparks.emit(
-            { ...SHOT_FEEL.sparks, ...pointOf(at), color: COLORS.spark, cone: [back, 1.2] },
+            { ...SHOT_FEEL.sparks, ...pointOf(at), color: SHOT_COLORS.spark, cone: [back, 1.2] },
             SPARK_HEAD_START_MS,
         );
-        this.sparks.emit({ ...SHOT_FEEL.embers, ...pointOf(at), color: COLORS.ember }, SPARK_HEAD_START_MS);
+        this.sparks.emit({ ...SHOT_FEEL.embers, ...pointOf(at), color: SHOT_COLORS.ember }, SPARK_HEAD_START_MS);
         this.shake.start(SHOT_FEEL.hitShake);
         this.freezeLeft = SHOT_FEEL.hitFreezeMs;
         this.context.audio.play(SFX.hit, { rate: this.randomRate() });

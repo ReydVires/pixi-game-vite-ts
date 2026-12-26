@@ -9,7 +9,7 @@ Import everything from `'pixi.js'` (v8 API; `Graphics` is the new path-based ren
 
 ## Template display helpers (`src/game/core/display/`)
 
-- `createLabel(text, style?)` — arcade text: Titan One, white fill, black round-join stroke.
+- `createLabel(text, style?)` — pixel text: Press Start 2P, cream fill, square ink outline.
   Pass `{ stroke: null }` to drop the outline, `{ fontSize: 64 }`, `{ fill: 0xff0000 }` etc.
 - `createImage(texture, { x, y, anchor, alpha })` — anchored sprite, default centered.
 - Full-bleed backdrops (`createColorBackground` / `createTextureBackground`) — see

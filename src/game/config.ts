@@ -18,17 +18,53 @@ export const SCREEN_CENTER = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
  */
 export const BREAKPOINTS = { tablet: 600, desktop: 900 } as const;
 
-/** Palette used by the screens. */
+/**
+ * Size of one art pixel in design units, so the screen is 192x256 art pixels.
+ * Draw sprites at 1x and scale them by this; keep shapes and positions on
+ * multiples of it so everything shares one pixel grid.
+ */
+export const PIXEL = 4;
+
+/** Wild West palette. Everything on screen should use one of these. */
 export const COLORS = {
-    clear: 0x028af8,
-    white: 0xffffff,
-    black: 0x000000,
-    muzzleCore: 0xfff6d8,
-    muzzleGlow: 0xffc83d,
-    muzzleEdge: 0xf0641e,
-    spark: 0xffb62e,
-    ember: 0xe8481c,
-    smoke: 0xcfc4b4,
+    /** Backdrop; also set in `index.html` (theme-color) and `public/style.css` (splash). */
+    clear: 0x6b3a2e,
+
+    // Darks and leathers
+    ink: 0x1a1016,
+    darkBrown: 0x3b2027,
+    brown: 0x6b3a2e,
+    leather: 0x9c5a3c,
+
+    // Sand and paper
+    tan: 0xc98a55,
+    sand: 0xe6b877,
+    cream: 0xf7e3b5,
+    white: 0xfff8e7,
+    skin: 0xe0a070,
+
+    // Hot accents
+    blood: 0x7a1f2b,
+    red: 0xc0392f,
+    orange: 0xe8703a,
+    gold: 0xf6b042,
+
+    // Dusk sky
+    dusk: 0x3d2645,
+    plum: 0x6d3355,
+    rose: 0xb0505f,
+
+    // Cool tones
+    navy: 0x23304a,
+    denim: 0x3f5f7f,
+    sky: 0x7fa6b0,
+    darkGreen: 0x3a4a35,
+    sage: 0x7a8450,
+
+    // Metal
+    darkGrey: 0x47434d,
+    steel: 0x8a8791,
+    silver: 0xc9c6c4,
 } as const;
 
 /** Color shown before the first screen draws anything. */
@@ -45,11 +81,21 @@ export const AUDIO_SETTINGS = {
     storageKey: 'game-shooter:audio',
 } as const;
 
+/** Colors of a shot, by role. */
+export const SHOT_COLORS = {
+    muzzleCore: COLORS.white,
+    muzzleGlow: COLORS.gold,
+    muzzleEdge: COLORS.orange,
+    spark: COLORS.gold,
+    ember: COLORS.red,
+    smoke: COLORS.silver,
+} as const;
+
 /** How a shot feels. Times in ms, distances in design px. See `ShotEffects`. */
 export const SHOT_FEEL = {
     /** World frozen on a hit. Past ~120 ms it reads as a stutter, not a punch. */
     hitFreezeMs: 90,
-    muzzleFlash: { pixel: 11, holdMs: 35, fadeMs: 80 },
+    muzzleFlash: { pixel: PIXEL * 2, holdMs: 35, fadeMs: 80 },
     /** Kick of the gun going off, and the bigger one when the bullet lands. */
     fireShake: { amplitude: 9, ms: 180 },
     hitShake: { amplitude: 20, ms: 340 },
@@ -79,26 +125,19 @@ export const DUEL: DuelRules = {
     restartLockMs: 600,
 };
 
-/** Colors of the placeholder duel art, by role. */
+/** Duel colors, by role. */
 export const DUEL_COLORS = {
-    sky: 0xe08a4a,
-    skySignal: 0xb3261e,
-    ground: 0x8a5a34,
-    leather: 0x4a2c1a,
-    skin: 0xe8b88a,
-    gun: 0x2b2b33,
-    player: 0x2f6f9f,
-    opponent: 0x3a3a3a,
-    signal: 0xffd23f,
-    danger: 0xff6b57,
+    signal: COLORS.gold,
+    danger: COLORS.orange,
+    /** Multiplied over the town while the signal is up. */
+    signalTint: 0xff5a4a,
 } as const;
 
-/** Placement and animation of the duel. Presentation only: never affects the rules. */
+/** Placement of the duel. Presentation only: never affects the rules. */
 export const DUEL_VIEW = {
     groundY: 860,
     playerX: 170,
     opponentX: GAME_WIDTH - 170,
-    fallMs: 350,
 } as const;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */
@@ -113,12 +152,35 @@ export const SCREENS = {
  * with `await assets.load(ASSETS.yourKey)` — see the README cookbook.
  */
 export const ASSETS = {
-    /** Example asset: the logo the preloader loads behind its progress bar. */
-    logo: { alias: 'logo', src: 'assets/logo.svg' },
+    /** Dusk town street, 480x424 art pixels: larger than the screen so it can bleed past it. */
+    town: { alias: 'town', src: 'assets/town.png' },
+    /** Character sheets, one row of `POSES`, each frame `FRAME` art pixels. */
+    gunslinger: { alias: 'gunslinger', src: 'assets/gunslinger.png' },
+    outlaw: { alias: 'outlaw', src: 'assets/outlaw.png' },
+    lawman: { alias: 'lawman', src: 'assets/lawman.png' },
+} as const;
+
+/** Character poses, in the order they appear on every character sheet. */
+export const POSES = ['idle', 'draw', 'shoot', 'hit'] as const;
+
+/** Character sheet geometry, in art pixels. */
+export const FRAME = {
+    width: 72,
+    height: 80,
+    /** Row the boots stand on. */
+    groundY: 79,
+    /** Gun muzzle in the `shoot` pose: distance in front of the feet, and height above the ground. */
+    muzzle: { x: 27, y: 53 },
 } as const;
 
 /** Bundled text face. The preloader loads it before any label is created. */
-export const FONT_FAMILY = 'Titan One';
+export const FONT_FAMILY = 'Press Start 2P';
+
+/**
+ * The font's glyphs are drawn on an 8x8 grid. Text is only crisp when its size
+ * is a multiple of this: 32 gives font pixels exactly one `PIXEL` wide.
+ */
+export const FONT_GRID = 8;
 
 /**
  * Registry of bundled web fonts. Drop a `.woff2` into `public/assets/fonts/`
@@ -127,7 +189,7 @@ export const FONT_FAMILY = 'Titan One';
 export const FONTS = {
     display: {
         alias: 'font-display',
-        src: 'assets/fonts/titan-one.woff2',
+        src: 'assets/fonts/press-start-2p.woff2',
         family: FONT_FAMILY,
     },
 } as const;

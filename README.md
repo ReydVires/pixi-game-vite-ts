@@ -18,7 +18,7 @@ then transitions to `GameplayScreen`, which is where you build your game. See
 - 🖥️ **Responsive scaling** that works on phones, tablets and desktop with no extra effort
 - 🎨 **Two layers** per screen: `world` (gameplay/backdrops) and `ui` (HUD/menus)
 - 📦 **Asset loader** with progress reporting (perfect for a loading bar)
-- 🔤 **Bundled web font** (Titan One) loaded before any text, so labels look identical everywhere
+- 🔤 **Bundled web font** (Press Start 2P) loaded before any text, so labels look identical everywhere
 - 👆 **Pointer input** scoped to a screen, cleaned up automatically
 - ⌨️ **Keyboard input** scoped to a screen (`isDown` polling + `onKeyDown` events)
 - ⏸️ **Pause pattern** — a ready-to-use recipe: ESC freezes gameplay and shows an overlay with Resume/Exit
@@ -129,7 +129,7 @@ src/
         └── GameplayScreen.ts   The game itself — build it here
 ```
 
-Public files served as-is live in `public/` (e.g. `public/assets/fonts/titan-one.woff2`). The HTML shell is
+Public files served as-is live in `public/` (e.g. `public/assets/fonts/press-start-2p.woff2`). The HTML shell is
 `index.html` and the page CSS is `public/style.css`.
 
 ## Core concepts
@@ -157,7 +157,7 @@ The `ScreenContext` passed to `init()` is your toolbox:
 | ------------- | --------------------------------------------------------------------- |
 | `world`       | Container for gameplay/backdrops (may extend past the design area)    |
 | `ui`          | Container for HUD/menus, drawn above `world`                          |
-| `assets`      | Load assets with progress: `await assets.load(ASSETS.logo)`, `await assets.loadFont(FONTS.display)` |
+| `assets`      | Load assets with progress: `await assets.load(ASSETS.gunslinger)`, `await assets.loadFont(FONTS.display)` |
 | `input`       | Pointer events scoped to this screen: `input.once(...)` / `input.on(...)` |
 | `keyboard`    | Keyboard scoped to this screen: `keyboard.isDown('ArrowLeft')`, `keyboard.onKeyDown('Escape', cb)` |
 | `screens`     | Navigate: `screens.start(SCREENS.Gameplay)`                           |
@@ -224,7 +224,7 @@ import { createImage } from '../core/display/Image';
 import { Spin } from '../components/Spin';
 
 const logo = new Entity();
-logo.addChild(createImage(assets.texture(ASSETS.logo)));
+logo.addChild(createImage(assets.texture(ASSETS.gunslinger)));
 logo.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y);
 logo.addComponent(new Spin(logo, { speed: 45 })); // rotates the entity every frame
 
@@ -248,7 +248,8 @@ A `Component` is any object with `update?(dt)` and/or `destroy?()` — see
 
 - `GAME_WIDTH` / `GAME_HEIGHT` — the design resolution (portrait `768×1024` by default)
 - `SCREEN_CENTER` — handy `{ x, y }` for centering UI
-- `COLORS` — the palette
+- `COLORS` — the Wild West palette
+- `PIXEL` — size of one art pixel in design units (4, so the screen is 192×256 art pixels)
 - `SCREENS` — string keys for every screen (used by `screens.start(...)`)
 - `ASSETS` — the texture registry (alias → path)
 - `FONTS` — the web-font registry (alias → file + family); `FONT_FAMILY` is the face labels use
@@ -299,7 +300,7 @@ Copy-paste starting points. All snippets assume you're inside a screen's `init(c
 ```ts
 import { createImage } from '../core/display/Image';
 
-const sprite = createImage(assets.texture(ASSETS.logo), {
+const sprite = createImage(assets.texture(ASSETS.gunslinger), {
     x: SCREEN_CENTER.x,
     y: SCREEN_CENTER.y,   // anchor defaults to 0.5 (centered)
 });
@@ -310,8 +311,9 @@ ui.addChild(sprite);
 
 ```ts
 import { createLabel } from '../core/display/Label';
+import { COLORS } from '../config';
 
-const label = createLabel('Hello!', { fontSize: 48, fill: 0xffcc00 });
+const label = createLabel('Hello!', { fontSize: 48, fill: COLORS.gold });
 label.anchor.set(0.5);
 label.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y);
 ui.addChild(label);
@@ -335,7 +337,7 @@ Place the actual file in `public/assets/coin.png`.
 
 ### Add a web font
 
-The template bundles **Titan One** (`public/assets/fonts/titan-one.woff2`, OFL-licensed) and
+The template bundles **Press Start 2P** (`public/assets/fonts/press-start-2p.woff2`, OFL-licensed) and
 loads it in the preloader, so labels look identical on every device. To swap it or add a face:
 
 1. Drop the `.woff2` into `public/assets/fonts/` (keep its license file alongside it).
@@ -491,11 +493,11 @@ reference them through the asset registry in `src/game/config.ts` and load them 
 // config.ts
 export const ASSETS = {
     background: { alias: 'background', src: 'assets/bg.png' },
-    logo: { alias: 'logo', src: 'assets/logo.png' },
+    gunslinger: { alias: 'gunslinger', src: 'assets/gunslinger.png' },
 };
 
 // in a screen
-const texture = await context.assets.load(ASSETS.logo, (progress) => bar.setProgress(progress));
+const texture = await context.assets.load(ASSETS.gunslinger, (progress) => bar.setProgress(progress));
 ```
 
 Web fonts work the same way through the `FONTS` registry — see **[Add a web font](#add-a-web-font)**.

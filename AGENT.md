@@ -60,7 +60,7 @@ src/game/
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
 │   ├── Pulse.ts           Sine scale pulse
 │   └── Spin.ts            Continuous rotation
-├── display/               Game-specific display objects (Gunslinger)
+├── display/               Game-specific display objects (Gunfighter)
 ├── logic/                 Pure game rules, no Pixi (duel.ts)
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
 │   └── DesignGuideline.ts Responsive guideline: design area, letterbox, breakpoint badge (toggle G)
@@ -134,7 +134,8 @@ declares the shape via `implements Screen<Params>`. Params are **per-transition
 only**; for durable state create a store in `Game.ts`.
 
 **Config** — `GAME_WIDTH/GAME_HEIGHT` (768×1024 portrait), `SCREEN_CENTER`,
-`COLORS` (a small starter palette: `clear`/`white`/`black`), `SCREENS` (currently
+`PIXEL` (one art pixel = 4 design units),
+`COLORS` (the Wild West palette), `FONT_GRID` (font sizes must be multiples of 8), `SCREENS` (currently
 `Preloader` and `Gameplay`), `ASSETS`, `FONTS`/`FONT_FAMILY` and `BREAKPOINTS`.
 All tunables belong here rather than inline in screens.
 
@@ -157,16 +158,18 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   and the input event's own timestamp for shots, so reaction times are not frame-rounded.
 - `DUEL` in `config.ts` holds every timing and the perfect rule (a win at or under
   `perfectMs`). The values are first guesses, meant to be tuned.
-- `src/game/display/Gunslinger.ts` draws both duelists from placeholder blocks; `DUEL_COLORS` and `DUEL_VIEW`
-  in `config.ts` hold their colors, placement and animation times.
+- `src/game/display/Gunfighter.ts` draws both duelists; `DUEL_COLORS` and `DUEL_VIEW` in
+  `config.ts` hold the signal tint, text colors and placement.
 
 `PreloaderScreen` loads the display font, then transitions with
 `await screens.start(SCREENS.Gameplay)`.
 
-The only bundled asset is `public/assets/logo.svg`, kept as a working example:
-the `ASSETS` registry in `config.ts` maps it, and `PreloaderScreen` loads it
-behind a `ProgressBar` before starting the game. Copy that block to preload your
-own art; replace or drop the logo entry once you have real assets.
+The bundled art is pixel art drawn at 1x in the `COLORS` palette and scaled by
+`PIXEL`. `PreloaderScreen` loads everything in `ASSETS` behind a `ProgressBar`.
+`public/assets/town.png` is the backdrop: draw it with
+`createTextureBackground(texture, responsive, 1, PIXEL)`. `gunslinger.png` faces
+right, `outlaw.png` and `lawman.png` face left; each is a row of `POSES`, shown
+through `src/game/display/Gunfighter.ts` (`setPose()`, `muzzle`, origin at the feet).
 
 Nothing in the template currently uses `Pulse` or `Spin`; they are kept in
 `src/game/components/` as copy-paste examples of reusable `Component`s.

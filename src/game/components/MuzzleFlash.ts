@@ -1,5 +1,5 @@
 import { Graphics } from 'pixi.js';
-import { COLORS, SHOT_FEEL } from '../config';
+import { SHOT_COLORS, SHOT_FEEL } from '../config';
 import type { Component } from '../core/entities/Component';
 import { Easing, Tweens } from '../core/tween';
 
@@ -19,9 +19,9 @@ const PIXELS = [
 ] as const;
 
 const PIXEL_COLORS: Record<string, number> = {
-    c: COLORS.muzzleCore,
-    g: COLORS.muzzleGlow,
-    e: COLORS.muzzleEdge,
+    c: SHOT_COLORS.muzzleCore,
+    g: SHOT_COLORS.muzzleGlow,
+    e: SHOT_COLORS.muzzleEdge,
 };
 
 /** The burst of fire at the end of the barrel: full size at once, then gone. */
@@ -44,16 +44,15 @@ export class MuzzleFlash implements Component {
     /** Fire from `(x, y)` toward `angle` (radians). */
     start(x: number, y: number, angle: number): void {
         const { holdMs, fadeMs } = SHOT_FEEL.muzzleFlash;
-        const size = 0.9 + Math.random() * 0.25;
         // Mirrored at random, so two shots in a row are not the same picture.
         const flip = Math.random() < 0.5 ? -1 : 1;
 
         this.view.position.set(x, y);
         this.view.rotation = angle;
-        this.view.scale.set(size, size * flip);
+        this.view.scale.set(1, flip);
         this.view.visible = true;
 
-        this.tweens.to('scale', size, 0, {
+        this.tweens.to('scale', 1, 0, {
             delayMs: holdMs,
             durationMs: fadeMs,
             easing: Easing.easeOutCubic,

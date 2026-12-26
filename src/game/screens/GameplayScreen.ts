@@ -1,12 +1,12 @@
-import { Container, Graphics } from 'pixi.js';
-import type { Text } from 'pixi.js';
+import { Container } from 'pixi.js';
+import type { Sprite, Text } from 'pixi.js';
 import { ShotEffects } from '../components/ShotEffects';
-import { COLORS, DUEL, DUEL_COLORS, DUEL_VIEW, SCREEN_CENTER } from '../config';
+import { ASSETS, COLORS, DUEL, DUEL_COLORS, DUEL_VIEW, PIXEL, SCREEN_CENTER } from '../config';
+import { createTextureBackground } from '../core/display/Background';
 import { createLabel } from '../core/display/Label';
-import type { Rect, Unsubscribe } from '../core/responsive/layout';
-import type { ViewportMetrics } from '../core/responsive/Responsive';
+import type { Unsubscribe } from '../core/responsive/layout';
 import type { Screen, ScreenContext } from '../core/screens/Screen';
-import { Gunslinger } from '../display/Gunslinger';
+import { Gunfighter } from '../display/Gunfighter';
 import { pressTrigger, tickDuel } from '../logic/duel';
 import type { DuelResult, DuelState } from '../logic/duel';
 
@@ -17,10 +17,9 @@ import type { DuelResult, DuelState } from '../logic/duel';
  */
 export class GameplayScreen implements Screen {
     private state: DuelState = { phase: 'ready' };
-    private bounds: Rect;
-    private backdrop: Graphics;
-    private player: Gunslinger;
-    private opponent: Gunslinger;
+    private backdrop: Sprite;
+    private player: Gunfighter;
+    private opponent: Gunfighter;
     private effects: ShotEffects;
     private headline: Text;
     private detail: Text;
@@ -28,13 +27,12 @@ export class GameplayScreen implements Screen {
     private subscriptions: Unsubscribe[] = [];
 
     init(context: ScreenContext, _params: void): void {
-        const { world, ui, input, keyboard, responsive } = context;
+        const { world, ui, assets, input, keyboard, responsive } = context;
 
-        this.bounds = responsive.visibleBounds;
-        this.backdrop = new Graphics();
-        this.player = new Gunslinger(DUEL_COLORS.player, 1);
+        this.backdrop = createTextureBackground(assets.texture(ASSETS.town), responsive, 1, PIXEL);
+        this.player = new Gunfighter(assets, 'gunslinger');
         this.player.position.set(DUEL_VIEW.playerX, DUEL_VIEW.groundY);
-        this.opponent = new Gunslinger(DUEL_COLORS.opponent, -1);
+        this.opponent = new Gunfighter(assets, 'outlaw');
         this.opponent.position.set(DUEL_VIEW.opponentX, DUEL_VIEW.groundY);
 
         // Shots shake the scene; the backdrop stays outside it so its edges never show.
@@ -43,10 +41,11 @@ export class GameplayScreen implements Screen {
         world.addChild(this.backdrop, scene);
         this.effects = new ShotEffects(scene, context);
 
+        // Kept in the plain sky, above the sun and the shop signs.
         this.headline = createLabel('', { fontSize: 72 });
-        this.headline.position.set(SCREEN_CENTER.x, 210);
+        this.headline.position.set(SCREEN_CENTER.x, 88);
         this.detail = createLabel('', { fontSize: 32, lineHeight: 48 });
-        this.detail.position.set(SCREEN_CENTER.x, 350);
+        this.detail.position.set(SCREEN_CENTER.x, 200);
         this.prompt = createLabel('', { fontSize: 24 });
         this.prompt.position.set(SCREEN_CENTER.x, 956);
         for (const label of [this.headline, this.detail, this.prompt]) {
@@ -71,18 +70,9 @@ export class GameplayScreen implements Screen {
     }
 
     update(dt: number): void {
+        // The rules run on the real clock, so a freeze on a hit can't change a reaction time.
         this.setState(tickDuel(this.state, performance.now()));
-
-        // The freeze on a hit holds the gunslingers only. The rules run on the
-        // real clock above, so it can never change a reaction time.
-        const sceneDt = this.effects.step(dt);
-        this.player.update(sceneDt);
-        this.opponent.update(sceneDt);
-    }
-
-    onResize(viewport: ViewportMetrics): void {
-        this.bounds = viewport.visibleBounds;
-        this.drawBackdrop();
+        this.effects.step(dt);
     }
 
     destroy(): void {
@@ -102,18 +92,21 @@ export class GameplayScreen implements Screen {
 
     /** Redraw for the state just entered. Runs once per phase change, not per frame. */
     private show(): void {
-        this.drawBackdrop();
+        // The whole town changes on the signal, so it reads without reading.
+        this.backdrop.tint = this.state.phase === 'draw' ? DUEL_COLORS.signalTint : 0xffffff;
 
         switch (this.state.phase) {
             case 'ready':
                 this.setText('QUICK DRAW', 'Wait for the signal,\nthen shoot first.', 'Tap or Space to start');
                 break;
             case 'waiting':
-                this.player.reset();
-                this.opponent.reset();
+                this.player.setPose('idle');
+                this.opponent.setPose('idle');
                 this.setText('Steady...', '', '');
                 break;
             case 'draw':
+                this.player.setPose('draw');
+                this.opponent.setPose('draw');
                 this.setText('DRAW!', '', '', DUEL_COLORS.signal);
                 break;
             case 'over':
@@ -145,13 +138,17 @@ export class GameplayScreen implements Screen {
         }
     }
 
-    private shoot(shooter: Gunslinger, target: Gunslinger, lands: boolean): void {
-        shooter.shoot();
-        this.effects.fire(shooter.muzzle, target.chest);
+    private shoot(shooter: Gunfighter, target: Gunfighter, lands: boolean): void {
+        const muzzle = { x: shooter.x + shooter.muzzle.x, y: shooter.y + shooter.muzzle.y };
+        // A level shot: it lands at the height it left the barrel.
+        const impact = { x: target.x, y: muzzle.y };
+
+        shooter.setPose('shoot');
+        this.effects.fire(muzzle, impact);
         if (!lands) return;
 
-        target.fall();
-        this.effects.hit(target.chest, shooter.muzzle);
+        target.setPose('hit');
+        this.effects.hit(impact, muzzle);
     }
 
     private setText(headline: string, detail: string, prompt: string, color: number = COLORS.white): void {
@@ -159,16 +156,5 @@ export class GameplayScreen implements Screen {
         this.headline.style.fill = color;
         this.detail.text = detail;
         this.prompt.text = prompt;
-    }
-
-    private drawBackdrop(): void {
-        const { x, y, width, height } = this.bounds;
-        const { groundY } = DUEL_VIEW;
-        // The whole sky changes on the signal, so it reads without reading.
-        const sky = this.state.phase === 'draw' ? DUEL_COLORS.skySignal : DUEL_COLORS.sky;
-        this.backdrop
-            .clear()
-            .rect(x, y, width, groundY - y).fill(sky)
-            .rect(x, groundY, width, y + height - groundY).fill(DUEL_COLORS.ground);
     }
 }

@@ -54,10 +54,11 @@ src/game/
 │   ├── responsive/        Responsive + pure geometry helpers (layout.ts)
 │   └── entities/          Entity + Component (composable per-frame behavior)
 ├── audio/sfx.ts           The sound bank: SFX names and their synthesised recipes
-├── rules/particles.ts     Pure particle motion, drawn by Sparks
+├── rules/                 Pure motion: particles.ts (drawn by Sparks), drift.ts (drawn by TownDrift)
 ├── components/            Reusable components
 │   ├── ShotEffects.ts     A whole revolver shot: fire(), hit(), step(dt) — start here
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
+│   ├── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
 │   ├── Pulse.ts           Sine scale pulse
 │   └── Spin.ts            Continuous rotation
 ├── display/               Game-specific display objects (Gunfighter, WeaponPicker)
@@ -172,6 +173,9 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
 - To add a weapon, add a `WEAPONS` entry in `config.ts` and a gunslinger sheet holding it.
   Each sheet has its own `shoot` pose, so set `muzzle` to match it.
 - `DUEL_VIEW.pickerHaze` fades the town while the player swaps weapons; the duel plays in full color.
+- `TownDrift` blows tumbleweeds, paper and dust through the street, tuned by `DRIFT` and
+  `DRIFT_DUST` in `config.ts`. It stays silent, behind the duelists and unaware of the round:
+  anything that reacted to the round would act as a fake-out or give the signal away.
 - `src/game/display/Gunfighter.ts` draws both duelists; `DUEL_COLORS` and `DUEL_VIEW` in
   `config.ts` hold the signal tint, text colors and placement.
 

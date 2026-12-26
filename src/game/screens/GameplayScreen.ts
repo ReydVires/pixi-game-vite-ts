@@ -60,7 +60,7 @@ export class GameplayScreen implements Screen {
         this.haze.alpha = DUEL_VIEW.pickerHaze;
         this.player = new Gunfighter(assets, { ...this.weapon, facing: 1 });
         this.player.position.set(DUEL_VIEW.playerX, DUEL_VIEW.groundY);
-        this.opponent = new Gunfighter(assets, { sheet: 'outlaw', facing: -1 });
+        this.opponent = new Gunfighter(assets, { sheet: 'lawman', facing: -1 });
         this.opponent.position.set(DUEL_VIEW.opponentX, DUEL_VIEW.groundY);
 
         // Shots shake the scene; the backdrop stays outside it so its edges never show.

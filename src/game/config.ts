@@ -1,4 +1,5 @@
 import type { ColorSource } from 'pixi.js';
+import type { DuelRules } from './logic/duel';
 
 /** Logical game resolution. Portrait by default. */
 export const GAME_WIDTH = 768;
@@ -59,6 +60,45 @@ export const SHOT_FEEL = {
     smoke: { count: 7, speed: [30, 150], lifeMs: [350, 750], size: [6, 13], gravity: -160 },
     /** Random pitch spread, so repeated shots never sound like one sample. */
     pitchSpread: 0.06,
+} as const;
+
+/**
+ * Duel rules. TUNE ME: every number here is a first guess, not a playtested
+ * value. All times are in milliseconds.
+ */
+export const DUEL: DuelRules = {
+    // Suspense before the signal. A wider range is harder to anticipate.
+    waitMinMs: 1500,
+    waitMaxMs: 4000,
+    // How long after the signal the opponent fires. Lower is harder.
+    opponentMinMs: 450,
+    opponentMaxMs: 650,
+    // The perfect rule: win, with a reaction at or under this.
+    perfectMs: 300,
+    // The result ignores input this long, so a late shot can't skip it.
+    restartLockMs: 600,
+};
+
+/** Colors of the placeholder duel art, by role. */
+export const DUEL_COLORS = {
+    sky: 0xe08a4a,
+    skySignal: 0xb3261e,
+    ground: 0x8a5a34,
+    leather: 0x4a2c1a,
+    skin: 0xe8b88a,
+    gun: 0x2b2b33,
+    player: 0x2f6f9f,
+    opponent: 0x3a3a3a,
+    signal: 0xffd23f,
+    danger: 0xff6b57,
+} as const;
+
+/** Placement and animation of the duel. Presentation only: never affects the rules. */
+export const DUEL_VIEW = {
+    groundY: 860,
+    playerX: 170,
+    opponentX: GAME_WIDTH - 170,
+    fallMs: 350,
 } as const;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */

@@ -1,4 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
+import type { PointData } from 'pixi.js';
 import { SFX } from '../audio/sfx';
 import { COLORS, SHOT_FEEL } from '../config';
 import type { ScreenContext } from '../core/screens/Screen';
@@ -6,11 +7,6 @@ import { Flash } from './Flash';
 import { MuzzleFlash } from './MuzzleFlash';
 import { Shake } from './Shake';
 import { Sparks } from './Sparks';
-
-export interface Point {
-    x: number;
-    y: number;
-}
 
 /** Longest frame the effects will honour, so a tab switch doesn't swallow a shot. */
 const MAX_FRAME_MS = 50;
@@ -64,7 +60,7 @@ export class ShotEffects {
     }
 
     /** The gun goes off at `from`, aimed at `toward`. */
-    fire(from: Point, toward: Point): void {
+    fire(from: PointData, toward: PointData): void {
         const angle = Math.atan2(toward.y - from.y, toward.x - from.x);
 
         this.muzzle.start(from.x, from.y, angle);
@@ -79,7 +75,7 @@ export class ShotEffects {
     }
 
     /** The bullet lands at `at`, having come from `from`. */
-    hit(at: Point, from: Point): void {
+    hit(at: PointData, from: PointData): void {
         const back = Math.atan2(from.y - at.y, from.x - at.x);
 
         // Sparks spray back at the shooter; embers go everywhere.
@@ -129,4 +125,4 @@ export class ShotEffects {
 }
 
 /** Just the coordinates: a Pixi `Point` spreads its private fields too. */
-const pointOf = ({ x, y }: Point): Point => ({ x, y });
+const pointOf = ({ x, y }: PointData): PointData => ({ x, y });

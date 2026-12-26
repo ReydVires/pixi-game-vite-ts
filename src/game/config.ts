@@ -1,6 +1,7 @@
 import type { ColorSource } from 'pixi.js';
 import type { DuelRules } from './logic/duel';
 import type { DifficultyRules, DuelStage, WeaponRules } from './logic/progress';
+import type { DriftStyle } from './rules/drift';
 
 /** Logical game resolution. Portrait by default. */
 export const GAME_WIDTH = 768;
@@ -220,6 +221,73 @@ export const DUEL_VIEW = {
     pickerHaze: 0.6,
 } as const;
 
+/** Side of one square frame on the `props` sheet, in art pixels. */
+export const PROP_FRAME = 24;
+
+/** Something the wind carries through town. */
+export interface DriftLook extends DriftStyle {
+    /** Its frames on the `props` sheet: first, and how many. */
+    readonly frames: readonly [number, number];
+    /** Design px travelled per frame. */
+    readonly frameLength: number;
+    /** From its middle down to the ground, in art pixels. */
+    readonly radius: number;
+    /** Shadow on the ground; `width` in art pixels. */
+    readonly shadow?: { readonly width: number; readonly color: number; readonly alpha: number };
+}
+
+/**
+ * The wind through town, back to front: one entry is one thing crossing again
+ * and again. TUNE ME: shorten `gapMs` for a busier street. Lanes stay behind the
+ * duelists' boots (`DUEL_VIEW.groundY`) and in front of the shops.
+ */
+export const DRIFT: readonly DriftLook[] = [
+    // Small tumbleweed, far side of the street.
+    {
+        frames: [8, 8],
+        frameLength: 22,
+        radius: 7,
+        lane: [784, 796],
+        speed: [110, 160],
+        gapMs: [3000, 9000],
+        lift: { height: [12, 28], length: 130, bounces: true },
+        shadow: { width: 10, color: COLORS.darkBrown, alpha: 0.35 },
+    },
+    // Big tumbleweed, just behind the duelists.
+    {
+        frames: [0, 8],
+        frameLength: 30,
+        radius: 9.5,
+        lane: [820, 836],
+        speed: [170, 250],
+        gapMs: [2500, 8000],
+        lift: { height: [24, 56], length: 210, bounces: true },
+        shadow: { width: 14, color: COLORS.darkBrown, alpha: 0.35 },
+    },
+    // Loose newspaper page, floating.
+    {
+        frames: [16, 4],
+        frameLength: 48,
+        radius: 0,
+        lane: [724, 780],
+        speed: [120, 190],
+        gapMs: [5000, 14000],
+        lift: { height: [40, 110], length: 380, bounces: false },
+    },
+];
+
+/** Dust: thin wisps blowing along the street, and the puff where a tumbleweed lands. */
+export const DRIFT_DUST = {
+    count: 7,
+    color: COLORS.cream,
+    alpha: 0.55,
+    width: [24, 88],
+    lane: [780, 1000],
+    speed: [140, 320],
+    gapMs: [400, 3500],
+    puff: { count: 4, speed: [20, 70], lifeMs: [200, 420], size: [3, 5], gravity: -60, cone: [-Math.PI / 2, 1.3] },
+} as const;
+
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */
 export const SCREENS = {
     Preloader: 'Preloader',
@@ -241,6 +309,8 @@ export const ASSETS = {
     gunslingerGolden: { alias: 'gunslinger-golden', src: 'assets/gunslinger-golden.png' },
     outlaw: { alias: 'outlaw', src: 'assets/outlaw.png' },
     lawman: { alias: 'lawman', src: 'assets/lawman.png' },
+    /** Things that drift through town, one row of `PROP_FRAME` squares. See `DRIFT`. */
+    props: { alias: 'props', src: 'assets/props.png' },
 } as const;
 
 /** Character poses, in the order they appear on every character sheet. */

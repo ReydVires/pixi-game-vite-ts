@@ -2,6 +2,7 @@ import { Container } from 'pixi.js';
 import type { Graphics, Sprite, Text } from 'pixi.js';
 import { SFX } from '../audio/sfx';
 import { ShotEffects } from '../components/ShotEffects';
+import { TownDrift } from '../components/TownDrift';
 import {
     ASSETS,
     COLORS,
@@ -48,6 +49,7 @@ export class GameplayScreen implements Screen {
     private rules: DuelRules = this.nextRules();
     private audio: ScreenContext['audio'];
     private backdrop: Sprite;
+    private drift: TownDrift;
     private haze: Graphics;
     private player: Gunfighter;
     private opponent: Gunfighter;
@@ -65,6 +67,7 @@ export class GameplayScreen implements Screen {
         this.audio = audio;
 
         this.backdrop = createTextureBackground(assets.texture(ASSETS.town), responsive, 1, PIXEL);
+        this.drift = new TownDrift(context);
         this.haze = createColorBackground(DUEL_COLORS.haze, responsive);
         this.haze.alpha = DUEL_VIEW.pickerHaze;
         this.player = new Gunfighter(assets, { ...this.weapon, facing: 1 });
@@ -75,7 +78,7 @@ export class GameplayScreen implements Screen {
         // Shots shake the scene; the backdrop stays outside it so its edges never show.
         const scene = new Container();
         scene.addChild(this.player, this.opponent);
-        world.addChild(this.backdrop, this.haze, scene);
+        world.addChild(this.backdrop, this.drift.view, this.haze, scene);
         this.effects = new ShotEffects(scene, context);
 
         // Kept in the plain sky, above the sun and the shop signs.
@@ -123,7 +126,8 @@ export class GameplayScreen implements Screen {
         const now = performance.now();
         this.setState(tickDuel(this.state, now, this.rules));
         this.setFake(FAKE_OUTS.find(({ id }) => id === fakeAt(this.state, now)?.id) ?? null);
-        this.effects.step(dt);
+        // The wind blows on through every phase, so it never hints at the signal.
+        this.drift.update(this.effects.step(dt));
     }
 
     destroy(): void {
@@ -224,7 +228,9 @@ export class GameplayScreen implements Screen {
     /** Redraw for the state just entered. Runs once per phase change, not per frame. */
     private show(): void {
         // The whole town changes on the signal, so it reads without reading.
-        this.backdrop.tint = this.state.phase === 'draw' ? DUEL_COLORS.signalTint : 0xffffff;
+        const tint = this.state.phase === 'draw' ? DUEL_COLORS.signalTint : 0xffffff;
+        this.backdrop.tint = tint;
+        this.drift.view.tint = tint;
         // The duel itself always plays in the full-color town.
         this.haze.visible = false;
 

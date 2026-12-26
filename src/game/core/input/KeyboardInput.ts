@@ -3,6 +3,7 @@ import type { Unsubscribe } from '../responsive/layout';
 /** Keys the game listens for, by `KeyboardEvent.code`. */
 export type KeyCode =
     | 'Escape'
+    | 'Space'
     | 'ArrowLeft'
     | 'ArrowRight'
     | 'ArrowUp'

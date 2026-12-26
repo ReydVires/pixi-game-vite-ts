@@ -6,9 +6,8 @@ Guidance for AI agents and contributors working in this repository.
 
 A **2D browser game template** built with **PixiJS 8**, **TypeScript 6.0** and
 **Vite 6**. Its reusable engine plumbing lives under `src/game/core/` and is
-intentionally stable. The game screens are currently just a placeholder —
-`PreloaderScreen` loads the assets and hands off to `GameplayScreen`, and
-`GameplayScreen` is where a real game should be built.
+intentionally stable. `PreloaderScreen` loads the assets and hands off to
+`GameplayScreen`, which holds the game: a Wild West quick-draw duel.
 
 It was created from the official PixiJS + Vite + TypeScript starter template; the
 reusable engine plumbing under `src/game/core/` is the template's and is kept
@@ -55,12 +54,14 @@ src/game/
 ├── components/            Reusable components (Spin, Pulse) — copy-paste examples
 │   ├── Pulse.ts           Sine scale pulse
 │   └── Spin.ts            Continuous rotation
+├── display/               Game-specific display objects (Gunslinger)
+├── logic/                 Pure game rules, no Pixi (duel.ts)
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
 │   └── DesignGuideline.ts Responsive guideline: design area, letterbox, breakpoint badge (toggle G)
 └── screens/               The game's screens — most work happens here
     ├── index.ts           Registers every screen with the ScreenManager
     ├── PreloaderScreen.ts Loads the display font, then starts Gameplay
-    └── GameplayScreen.ts  The game itself — placeholder to build on
+    └── GameplayScreen.ts  The quick-draw duel
 public/                    Static files served as-is (assets/, style.css, favicon)
 vite/                      config.dev.mjs / config.prod.mjs / config.shared.mjs (port, base, chunk split)
 scripts/                   dev.mjs (dev launcher), size.mjs (bundle size report), vite-bin.mjs (Vite CLI lookup)
@@ -141,13 +142,21 @@ the letterbox margins and shows a live size/orientation/breakpoint badge — han
 for checking the mobile/tablet/desktop breakpoints in `BREAKPOINTS`. It draws in
 screen pixels (outside the world/ui transform) and is tree-shaken from prod.
 
-## Current implementation: Gameplay placeholder
+## Current implementation: quick-draw duel
 
-`GameplayScreen` (`src/game/screens/GameplayScreen.ts`) draws the color background
-into `world` and a single centered `createLabel('Gameplay')` in `ui`.
+`GameplayScreen` plays one round of a Wild West duel: ready → waiting → draw → over,
+then a tap or `Space` starts the next round. Shooting before the signal is a foul.
+
+- `src/game/logic/duel.ts` holds the rules as pure functions (`startRound`, `tickDuel`,
+  `pressTrigger`). It never reads a clock: the screen passes `performance.now()` for frames
+  and the input event's own timestamp for shots, so reaction times are not frame-rounded.
+- `DUEL` in `config.ts` holds every timing and the perfect rule (a win at or under
+  `perfectMs`). The values are first guesses, meant to be tuned.
+- `src/game/display/Gunslinger.ts` draws both duelists from placeholder blocks; `DUEL_COLORS` and `DUEL_VIEW`
+  in `config.ts` hold their colors, placement and animation times.
+
 `PreloaderScreen` loads the display font, then transitions with
-`await screens.start(SCREENS.Gameplay)`. This is the starting point for the real
-game — build it in `GameplayScreen`.
+`await screens.start(SCREENS.Gameplay)`.
 
 The only bundled asset is `public/assets/logo.svg`, kept as a working example:
 the `ASSETS` registry in `config.ts` maps it, and `PreloaderScreen` loads it

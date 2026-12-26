@@ -17,15 +17,15 @@ export const SCREEN_CENTER = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
  */
 export const BREAKPOINTS = { tablet: 600, desktop: 900 } as const;
 
-/** Color shown before the first screen draws anything. */
-export const CLEAR_COLOR: ColorSource = 0x028af8;
-
 /** Palette used by the screens. */
 export const COLORS = {
     clear: 0x028af8,
     white: 0xffffff,
     black: 0x000000,
 } as const;
+
+/** Color shown before the first screen draws anything. */
+export const CLEAR_COLOR: ColorSource = COLORS.clear;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */
 export const SCREENS = {

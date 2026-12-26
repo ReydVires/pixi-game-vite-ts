@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Application } from 'pixi.js';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { designRect } from '../core/responsive/layout';
 import type { Unsubscribe } from '../core/responsive/layout';
 import type { Responsive, ViewportMetrics } from '../core/responsive/Responsive';
 
@@ -99,10 +100,7 @@ export class DesignGuideline {
     };
 
     private redraw({ width, height, scale, orientation, breakpoint }: ViewportMetrics): void {
-        const designWidth = GAME_WIDTH * scale;
-        const designHeight = GAME_HEIGHT * scale;
-        const x = (width - designWidth) / 2;
-        const y = (height - designHeight) / 2;
+        const { x, y, width: designWidth, height: designHeight } = designRect(width, height, scale, GAME_WIDTH, GAME_HEIGHT);
 
         const g = this.frame;
         g.clear();

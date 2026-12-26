@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { viteBin } from './vite-bin.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -38,8 +39,7 @@ function walk(dir) {
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
 
-const viteBin = join(ROOT, 'node_modules/vite/bin/vite.js');
-const build = spawnSync(process.execPath, [viteBin, 'build', '--config', 'vite/config.prod.mjs'], {
+const build = spawnSync(process.execPath, [viteBin(), 'build', '--config', 'vite/config.prod.mjs'], {
     cwd: ROOT,
     stdio: 'inherit',
 });

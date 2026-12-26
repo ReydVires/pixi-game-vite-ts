@@ -1,7 +1,7 @@
 import { Rectangle } from 'pixi.js';
 import type { Container, FederatedPointerEvent } from 'pixi.js';
 import type { Responsive } from '../responsive/Responsive';
-import type { Unsubscribe } from '../responsive/layout';
+import type { Rect, Unsubscribe } from '../responsive/layout';
 
 export type { Unsubscribe };
 
@@ -47,7 +47,7 @@ export class PointerInput {
         this.stopResize();
     }
 
-    private applyHitArea(bounds: { x: number; y: number; width: number; height: number }): void {
+    private applyHitArea(bounds: Rect): void {
         this.root.hitArea = new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height);
     }
 }

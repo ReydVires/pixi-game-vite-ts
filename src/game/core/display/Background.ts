@@ -1,6 +1,21 @@
 import { Graphics, Sprite } from 'pixi.js';
 import type { ColorSource, Texture } from 'pixi.js';
+import { coverScale } from '../responsive/layout';
 import type { Responsive, ViewportMetrics } from '../responsive/Responsive';
+
+/**
+ * Wire a display object to redraw for the full visible area now and on every
+ * resize, unsubscribing when the object is destroyed.
+ */
+function bindFullBleed<T extends Graphics | Sprite>(
+    responsive: Responsive,
+    view: T,
+    draw: (metrics: ViewportMetrics) => void,
+): T {
+    draw(responsive.viewport);
+    view.once('destroyed', responsive.onResize(draw));
+    return view;
+}
 
 /**
  * Full-bleed solid backdrop. Redraws to cover the whole visible world area
@@ -9,16 +24,9 @@ import type { Responsive, ViewportMetrics } from '../responsive/Responsive';
  */
 export function createColorBackground(color: ColorSource, responsive: Responsive): Graphics {
     const background = new Graphics();
-
-    const draw = (metrics: ViewportMetrics): void => {
-        const { x, y, width, height } = metrics.visibleBounds;
+    return bindFullBleed(responsive, background, ({ visibleBounds: { x, y, width, height } }) => {
         background.clear().rect(x, y, width, height).fill(color);
-    };
-
-    draw(responsive.viewport);
-    background.once('destroyed', responsive.onResize(draw));
-
-    return background;
+    });
 }
 
 /**
@@ -31,15 +39,8 @@ export function createTextureBackground(texture: Texture, responsive: Responsive
     sprite.anchor.set(0.5);
     sprite.alpha = alpha;
 
-    const draw = (metrics: ViewportMetrics): void => {
-        const { x, y, width, height } = metrics.visibleBounds;
-        const scale = Math.max(width / texture.width, height / texture.height);
-        sprite.scale.set(scale);
+    return bindFullBleed(responsive, sprite, ({ visibleBounds: { x, y, width, height } }) => {
+        sprite.scale.set(coverScale(width, height, texture.width, texture.height));
         sprite.position.set(x + width / 2, y + height / 2);
-    };
-
-    draw(responsive.viewport);
-    sprite.once('destroyed', responsive.onResize(draw));
-
-    return sprite;
+    });
 }

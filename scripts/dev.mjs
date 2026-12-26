@@ -11,13 +11,10 @@
  * connected browser.
  */
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
 import http from 'node:http';
+import { PORT } from '../vite/config.shared.mjs';
+import { viteBin } from './vite-bin.mjs';
 
-const require = createRequire(import.meta.url);
-
-const PORT = 8080;
 const HOST = 'localhost';
 const CONFIG = 'vite/config.dev.mjs';
 const URL = `http://${HOST}:${PORT}`;
@@ -75,8 +72,7 @@ async function main() {
     }
 
     // No server yet: start Vite. Its config sets `server.open` to open the browser.
-    const viteBin = join(dirname(require.resolve('vite/package.json')), 'bin/vite.js');
-    const child = spawn(process.execPath, [viteBin, '--config', CONFIG, ...process.argv.slice(2)], {
+    const child = spawn(process.execPath, [viteBin(), '--config', CONFIG, ...process.argv.slice(2)], {
         stdio: 'inherit',
     });
 

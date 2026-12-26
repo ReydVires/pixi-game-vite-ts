@@ -1,7 +1,7 @@
 import { Container, EventEmitter } from 'pixi.js';
 import type { Application, FederatedPointerEvent, Point } from 'pixi.js';
-import { BREAKPOINTS, GAME_HEIGHT, GAME_WIDTH } from '../../config';
-import { centeredRect, classifyBreakpoint, containScale, orientationOf, visibleSize } from './layout';
+import { BREAKPOINTS, GAME_HEIGHT, GAME_WIDTH, SCREEN_CENTER } from '../../config';
+import { centeredRect, classifyBreakpoint, containScale, designRect, orientationOf, visibleSize } from './layout';
 import type { Breakpoint, Orientation, Rect, Size, Unsubscribe } from './layout';
 
 /** A snapshot of how the viewport maps onto the design resolution. */
@@ -176,14 +176,14 @@ export class Responsive extends EventEmitter<ResponsiveEvents> {
 
         const scale = containScale(width, height, GAME_WIDTH, GAME_HEIGHT);
         const visible = visibleSize(scale, width, height);
-        const visibleBounds = centeredRect(visible, GAME_WIDTH / 2, GAME_HEIGHT / 2);
+        const visibleBounds = centeredRect(visible, SCREEN_CENTER.x, SCREEN_CENTER.y);
 
-        // Map the design center onto the viewport center.
-        const offsetX = width / 2 - (GAME_WIDTH / 2) * scale;
-        const offsetY = height / 2 - (GAME_HEIGHT / 2) * scale;
+        // The design area in screen pixels is centered in the viewport; its
+        // top-left is where the design origin maps to, i.e. the layer offset.
+        const design = designRect(width, height, scale, GAME_WIDTH, GAME_HEIGHT);
         for (const layer of [this.world, this.ui]) {
             layer.scale.set(scale);
-            layer.position.set(offsetX, offsetY);
+            layer.position.set(design.x, design.y);
         }
 
         const orientation = orientationOf(width, height);

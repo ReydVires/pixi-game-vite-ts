@@ -69,6 +69,21 @@ export function centeredRect(size: Size, centerX: number, centerY: number): Rect
     };
 }
 
+/** The design area in screen pixels at a given scale, centered in the viewport. */
+export function designRect(
+    viewportWidth: number,
+    viewportHeight: number,
+    scale: number,
+    designWidth: number,
+    designHeight: number,
+): Rect {
+    return centeredRect(
+        { width: designWidth * scale, height: designHeight * scale },
+        viewportWidth / 2,
+        viewportHeight / 2,
+    );
+}
+
 /**
  * Extra space (in design units) above *and* below the design area when the
  * viewport is taller than the design ratio — half the vertical letterbox

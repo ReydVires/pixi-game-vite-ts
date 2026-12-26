@@ -62,8 +62,8 @@ src/game/
     ├── PreloaderScreen.ts Loads the display font, then starts Gameplay
     └── GameplayScreen.ts  The game itself — placeholder to build on
 public/                    Static files served as-is (assets/, style.css, favicon)
-vite/                      config.dev.mjs / config.prod.mjs
-scripts/dev.mjs            Dev launcher: reuses a running server, else starts one
+vite/                      config.dev.mjs / config.prod.mjs / config.shared.mjs (port, base, chunk split)
+scripts/                   dev.mjs (dev launcher), size.mjs (bundle size report), vite-bin.mjs (Vite CLI lookup)
 ```
 
 ### Boot & screen flow

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { BASE, PORT } from './config.shared.mjs';
 
 /**
  * Dev-only endpoint used by `scripts/dev.mjs`: when a second `yarn dev`
@@ -21,18 +22,9 @@ const reloadEndpoint = () => ({
 });
 
 export default defineConfig({
-    base: './',
-    build: {
-        rollupOptions: {
-            output: {
-                manualChunks: {
-                    pixi: ['pixi.js']
-                }
-            }
-        },
-    },
+    base: BASE,
     server: {
-        port: 8080,
+        port: PORT,
         // Open the browser when the dev server starts.
         open: true
     },

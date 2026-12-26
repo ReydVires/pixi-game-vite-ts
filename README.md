@@ -1,7 +1,7 @@
 # PixiJS Vite TypeScript Template
 
 A small, batteries-included starter for 2D games built with **[PixiJS 8](https://pixijs.com)**,
-**[TypeScript 5.7](https://www.typescriptlang.org)** and **[Vite 6](https://vitejs.dev)**.
+**[TypeScript 6.0](https://www.typescriptlang.org)** and **[Vite 6](https://vitejs.dev)**.
 It gives you the boring-but-important parts already wired up — screen transitions, asset
 loading, pointer input, and responsive scaling — so you can focus on making the game.
 

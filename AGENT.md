@@ -4,7 +4,7 @@ Guidance for AI agents and contributors working in this repository.
 
 ## What this project is
 
-A **2D browser game template** built with **PixiJS 8**, **TypeScript 5.7** and
+A **2D browser game template** built with **PixiJS 8**, **TypeScript 6.0** and
 **Vite 6**. Its reusable engine plumbing lives under `src/game/core/` and is
 intentionally stable. The game screens are currently just a placeholder —
 `PreloaderScreen` loads the assets and hands off to `GameplayScreen`, and

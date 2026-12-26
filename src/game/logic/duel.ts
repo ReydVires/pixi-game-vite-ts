@@ -3,11 +3,15 @@
  * passes in `now` (milliseconds, any monotonic clock) and an optional `rng`.
  *
  * ready ──▶ waiting ──signal──▶ draw ──shot / opponent fires──▶ over ──▶ waiting …
- *              └──────── early shot (foul) ────────────────────▶ over
+ *            ▲ └──────── early shot (foul) ────────────────────▶ over
+ *            └── clash ◀── both shoot at almost the same time ── draw
  *
  * Fake-outs may play while waiting; they never change the phase, so shooting at
  * one is a plain early shot. On the signal some opponents yield instead of
  * drawing: then holding fire wins the round and shooting loses it.
+ *
+ * In a clash the bullets meet and nobody is hit. The same round then goes back to
+ * waiting for a second signal, with no fake-outs and nobody yielding.
  */
 
 /** Everything that shapes a round. The game's values live in `DUEL` in `config.ts`. */
@@ -42,6 +46,21 @@ export interface DuelRules {
     readonly lawmanShare: number;
     /** How long the player must hold fire to win against one who yields. */
     readonly holdMs: number;
+    /**
+     * Parts of the opponent's shot time and of `perfectMs` that are only there
+     * for deciding whether to shoot. A redraw needs no deciding, so it drops them.
+     */
+    readonly readMs: number;
+    readonly readPerfectMs: number;
+    /** Shots at most this far apart clash, whoever was first. `0` allows only an exact tie. */
+    readonly clashMs: number;
+    /** Each clash in a row multiplies `clashMs` by this, so a round can't go on forever. */
+    readonly clashShrink: number;
+    /** How long a clash plays, ignoring input, before the wait for the next signal. */
+    readonly clashShowMs: number;
+    /** Shortest and longest suspense before the signal of a redraw. */
+    readonly redrawWaitMinMs: number;
+    readonly redrawWaitMaxMs: number;
 }
 
 /** What the opponent does on the signal: shoot, give up, or show a badge. */
@@ -63,16 +82,21 @@ export interface DuelResult {
     readonly reactionMs: number | null;
     /** Signal-to-shot time the opponent had this round. Unused if they yielded. */
     readonly opponentMs: number;
+    /** The limit for a perfect shot this round. */
+    readonly perfectMs: number;
     readonly intent: Intent;
     /** Whether a foul was a shot at a fake-out. */
     readonly fooled: boolean;
 }
 
-/** What is rolled when a round starts and stays fixed until it ends. */
+/** What is rolled when a round starts and stays fixed until it ends or clashes. */
 interface Round {
     readonly opponentMs: number;
+    readonly perfectMs: number;
     readonly intent: Intent;
     readonly fakes: readonly FakeOut[];
+    /** Clashes so far. Above 0 this is a redraw. */
+    readonly clashes: number;
 }
 
 export type DuelState =
@@ -89,6 +113,13 @@ export type DuelState =
           readonly drawnAt: number;
           readonly spareShots: number;
       }
+    | {
+          readonly phase: 'clash';
+          readonly round: Round;
+          readonly clashedAt: number;
+          readonly reactionMs: number;
+          readonly spareShots: number;
+      }
     | { readonly phase: 'over'; readonly endedAt: number; readonly result: DuelResult };
 
 /** Begin a round: roll the suspense, its fake-outs, and what the opponent will do. */
@@ -103,11 +134,39 @@ export function startRound(now: number, rules: DuelRules, rng: () => number = Ma
             : now + lerp(rules.waitMinMs, rules.waitMaxMs, rng()),
         round: {
             opponentMs: lerp(rules.opponentMinMs, rules.opponentMaxMs, rng()),
+            perfectMs: rules.perfectMs,
             intent: rollIntent(rules, rng),
             fakes,
+            clashes: 0,
         },
         spareShots: rules.spareShots,
     };
+}
+
+/** Wait for another signal after a clash: pure speed, so no fake-outs, no yielding and no time to read. */
+function startRedraw(
+    { round, spareShots }: Extract<DuelState, { phase: 'clash' }>,
+    now: number,
+    rules: DuelRules,
+    rng: () => number,
+): DuelState {
+    return {
+        phase: 'waiting',
+        signalAt: now + lerp(rules.redrawWaitMinMs, rules.redrawWaitMaxMs, rng()),
+        round: {
+            opponentMs: lerp(rules.opponentMinMs, rules.opponentMaxMs, rng()) - rules.readMs,
+            perfectMs: rules.perfectMs - rules.readPerfectMs,
+            intent: 'shoot',
+            fakes: [],
+            clashes: round.clashes + 1,
+        },
+        spareShots,
+    };
+}
+
+/** How far apart the two shots of this round can be and still clash. */
+function clashWindow({ clashes }: Round, rules: DuelRules): number {
+    return rules.clashMs * rules.clashShrink ** clashes;
 }
 
 /** The fake-out on screen at `now`, if any. */
@@ -116,8 +175,13 @@ export function fakeAt(state: DuelState, now: number): FakeOut | null {
     return state.round.fakes.find(({ startAt, endAt }) => now >= startAt && now < endAt) ?? null;
 }
 
-/** Advance time: raise the signal when it is due, let the opponent fire, or reward holding fire. */
-export function tickDuel(state: DuelState, now: number, rules: DuelRules): DuelState {
+/** Advance time: raise the signal when it is due, let the opponent fire, reward holding fire, or end a clash. */
+export function tickDuel(
+    state: DuelState,
+    now: number,
+    rules: DuelRules,
+    rng: () => number = Math.random,
+): DuelState {
     if (state.phase === 'waiting' && now >= state.signalAt) {
         // Reaction counts from the frame that shows the signal, not from the
         // scheduled time, so a slow frame never costs the player.
@@ -126,7 +190,11 @@ export function tickDuel(state: DuelState, now: number, rules: DuelRules): DuelS
     if (state.phase === 'draw') {
         const elapsed = now - state.drawnAt;
         if (state.round.intent !== 'shoot') return elapsed >= rules.holdMs ? finish(now, 'spared', state.round) : state;
-        if (elapsed >= state.round.opponentMs) return finish(now, 'lose', state.round);
+        // Until the window closes, a shot just behind the opponent's can still meet it.
+        if (elapsed > state.round.opponentMs + clashWindow(state.round, rules)) return finish(now, 'lose', state.round);
+    }
+    if (state.phase === 'clash' && now - state.clashedAt >= rules.clashShowMs) {
+        return startRedraw(state, now, rules, rng);
     }
     return state;
 }
@@ -152,9 +220,16 @@ export function pressTrigger(
                 // Pressed once the hold was already won, but delivered before the frame that says so.
                 return finish(now, reactionMs >= rules.holdMs ? 'spared' : 'wronged', round, reactionMs);
             }
-            if (reactionMs >= round.opponentMs) return finish(now, 'lose', round, reactionMs);
-            return finish(now, reactionMs <= rules.perfectMs ? 'perfect' : 'win', round, reactionMs);
+            const behindMs = reactionMs - round.opponentMs;
+            // A perfect shot always wins outright, however close the opponent was.
+            if (behindMs < 0 && reactionMs <= round.perfectMs) return finish(now, 'perfect', round, reactionMs);
+            if (Math.abs(behindMs) <= clashWindow(round, rules)) {
+                return { phase: 'clash', round, clashedAt: now, reactionMs, spareShots: state.spareShots };
+            }
+            return finish(now, behindMs < 0 ? 'win' : 'lose', round, reactionMs);
         }
+        case 'clash':
+            return state;
         case 'over':
             return betweenRounds(state, now, rules) ? startRound(now, rules, rng) : state;
     }
@@ -179,11 +254,11 @@ function shootEarly(
 function finish(
     now: number,
     outcome: DuelOutcome,
-    { opponentMs, intent }: Round,
+    { opponentMs, perfectMs, intent }: Round,
     reactionMs: number | null = null,
     fooled = false,
 ): DuelState {
-    return { phase: 'over', endedAt: now, result: { outcome, reactionMs, opponentMs, intent, fooled } };
+    return { phase: 'over', endedAt: now, result: { outcome, reactionMs, opponentMs, perfectMs, intent, fooled } };
 }
 
 function rollFakes(now: number, rules: DuelRules, rng: () => number): FakeOut[] {

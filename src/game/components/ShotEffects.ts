@@ -4,6 +4,7 @@ import { SFX } from '../audio/sfx';
 import { SHOT_COLORS, SHOT_FEEL } from '../config';
 import type { ShotVoice } from '../config';
 import type { ScreenContext } from '../core/screens/Screen';
+import { BulletClash } from './BulletClash';
 import { BulletTrail } from './BulletTrail';
 import { Coins } from './Coins';
 import { Flash } from './Flash';
@@ -31,6 +32,7 @@ const SPARK_HEAD_START_MS = 45;
  *
  * this.effects.fire(muzzle, target); // bang: flash, smoke, kick, gunshot
  * this.effects.hit(target, muzzle);  // it landed: sparks, big kick, thud, freeze
+ * this.effects.clash(muzzle, theirs, voice, onMeet); // both fired: the bullets meet
  * this.effects.clear();              // next round: sweep up what is left lying around
  *
  * update(dt: number): void {
@@ -41,6 +43,9 @@ const SPARK_HEAD_START_MS = 45;
  */
 export class ShotEffects {
     private readonly muzzle = new MuzzleFlash();
+    /** The opponent's flash in a clash, when both guns go off at once. */
+    private readonly rivalMuzzle = new MuzzleFlash();
+    private readonly bullets = new BulletClash();
     private readonly sparks = new Sparks();
     private readonly trail = new BulletTrail();
     private readonly coins = new Coins();
@@ -61,7 +66,14 @@ export class ShotEffects {
 
         const layer = new Container();
         layer.eventMode = 'none';
-        layer.addChild(this.coins.view, this.sparks.view, this.muzzle.view, this.overlay);
+        layer.addChild(
+            this.coins.view,
+            this.bullets.view,
+            this.sparks.view,
+            this.muzzle.view,
+            this.rivalMuzzle.view,
+            this.overlay,
+        );
         scene.addChildAt(this.trail.view, 0);
         scene.addChild(layer);
     }
@@ -79,12 +91,39 @@ export class ShotEffects {
         this.sparks.emit({ ...SHOT_FEEL.smoke, ...pointOf(from), color: SHOT_COLORS.smoke, cone: [angle, 0.7] });
         if (voice.special === 'trail') this.trail.start(from, toward);
         this.shake.start({ ...SHOT_FEEL.fireShake, amplitude: SHOT_FEEL.fireShake.amplitude * voice.kick });
-        if (this.flashWait <= 0) {
-            this.coverScreen();
-            this.flash.start();
-            this.flashWait = SHOT_FEEL.screenFlash.minGapMs;
-        }
+        this.flashScreen();
         this.context.audio.play(SFX.gunshot, { rate: voice.rate * this.randomRate() });
+    }
+
+    /**
+     * Both guns go off at once and the bullets meet halfway, in slow motion.
+     * `from` is the player's muzzle, on the left, and `voice` their gun.
+     * `onMeet` runs on the impact.
+     */
+    clash(from: PointData, rival: PointData, voice: ShotVoice, onMeet: () => void): void {
+        const { sparks, embers, shake, freezeMs, opponentRate, volume } = SHOT_FEEL.clash;
+        const { audio } = this.context;
+
+        this.muzzle.start(from.x, from.y, 0);
+        this.rivalMuzzle.start(rival.x, rival.y, Math.PI);
+        for (const [at, angle] of [[from, 0], [rival, Math.PI]] as const) {
+            this.sparks.emit({ ...SHOT_FEEL.smoke, ...pointOf(at), color: SHOT_COLORS.smoke, cone: [angle, 0.7] });
+        }
+        this.shake.start({ ...SHOT_FEEL.fireShake, amplitude: SHOT_FEEL.fireShake.amplitude * voice.kick });
+        this.flashScreen();
+        // Two at once would clip at full level.
+        audio.play(SFX.gunshot, { rate: voice.rate * this.randomRate(), volume });
+        audio.play(SFX.gunshot, { rate: opponentRate * this.randomRate(), volume });
+
+        this.bullets.start(from, rival, (at) => {
+            this.sparks.emit({ ...sparks, ...at, color: SHOT_COLORS.spark }, SPARK_HEAD_START_MS);
+            this.sparks.emit({ ...embers, ...at, color: SHOT_COLORS.ember }, SPARK_HEAD_START_MS);
+            this.shake.start(shake);
+            this.flashScreen();
+            this.freezeLeft = freezeMs;
+            audio.play(SFX.clang, { rate: this.randomRate() });
+            onMeet();
+        });
     }
 
     /** The bullet lands at `at`, having come from `from`, and holds the world still for `freezeMs`. */
@@ -127,11 +166,12 @@ export class ShotEffects {
         this.spill = null;
         this.coins.clear();
         this.trail.clear();
+        this.bullets.clear();
     }
 
     /**
      * Advance the effects by a frame and return how much of it the game should
-     * simulate: `0` while frozen, `dt` otherwise.
+     * simulate: `0` while frozen, a part of it in slow motion, `dt` otherwise.
      *
      * The shake and screen flash run through the freeze; the muzzle flash and
      * sparks hang in the air with everything else.
@@ -144,17 +184,29 @@ export class ShotEffects {
 
         const held = Math.min(this.freezeLeft, frame);
         this.freezeLeft -= held;
-        const live = frame - held;
+        const moving = frame - held;
+        const live = this.bullets.flying ? moving * SHOT_FEEL.clash.slowMo : moving;
+        // The flight is timed in real time: it is what the slow motion is for.
+        this.bullets.update(moving);
         if (this.spill && !this.frozen) {
             this.spill();
             this.spill = null;
         }
 
         this.muzzle.update(live);
+        this.rivalMuzzle.update(live);
         this.sparks.update(live);
         this.trail.update(live);
         this.coins.update(live);
         return live;
+    }
+
+    /** Flash the whole screen, unless the last flash was too recent to be safe. */
+    private flashScreen(): void {
+        if (this.flashWait > 0) return;
+        this.coverScreen();
+        this.flash.start();
+        this.flashWait = SHOT_FEEL.screenFlash.minGapMs;
     }
 
     /** Fit the overlay to the current viewport, with room for the shake to move it. */

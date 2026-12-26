@@ -10,6 +10,7 @@ export const SFX = {
     gunshot: 'gunshot',
     hit: 'hit',
     headshot: 'headshot',
+    clang: 'clang',
     coins: 'coins',
     bodyFall: 'bodyFall',
     unlock: 'unlock',
@@ -51,6 +52,16 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
         tone(ctx, out, { wave: 'square', freq: 1760, ms: 90, attack: 0.001, gain: 0.1 * volume, rate, delay: 120 });
         tone(ctx, out, { wave: 'triangle', freq: 2637, ms: 620, attack: 0.001, gain: 0.14 * volume, rate, delay: 120 });
         tone(ctx, out, { wave: 'sine', freq: 110, freqTo: 32, ms: 800, attack: 0.01, gain: 0.4 * volume, rate, delay: 120 });
+    },
+
+    /** Two bullets meeting: a sharp crack, then clashing metal partials that ring on. */
+    [SFX.clang]: (ctx, out, { volume, rate }) => {
+        noise(ctx, out, { ms: 60, cutoff: 10000, cutoffTo: 2500, gain: 0.4 * volume, rate });
+        const partials = [[1180, 0.2, 900], [1867, 0.15, 700], [2790, 0.12, 520], [4130, 0.07, 300]];
+        for (const [freq, gain, ms] of partials) {
+            tone(ctx, out, { wave: 'triangle', freq, ms, attack: 0.001, gain: gain * volume, rate });
+        }
+        tone(ctx, out, { wave: 'sine', freq: 150, freqTo: 45, ms: 300, attack: 0.002, gain: 0.35 * volume, rate });
     },
 
     /** Coins spilling on hard ground: bright clinks that thin out. */

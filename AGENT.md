@@ -160,6 +160,11 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   and the input event's own timestamp for shots, so reaction times are not frame-rounded.
 - `DUEL` in `config.ts` holds every timing and the perfect rule (a win at or under
   `perfectMs`). The values are first guesses, meant to be tuned.
+- **Bullet clash:** shots at most `DUEL.clashMs` apart, whoever was first, meet in mid-air
+  (`clash` phase) and the round goes back to waiting for a second signal. Streak and level are
+  untouched, and the redraw has no fake-outs or yielding, so it also drops the stage's reading
+  time (`readMs`, `readPerfectMs`). Each clash in a row shrinks the window by `clashShrink`. Because
+  a late shot can still clash, a loss shows only once the window has passed. A perfect shot never clashes.
 - `src/game/logic/progress.ts` holds levels and weapons. Each win in a row is a level, and
   `rulesFor()` speeds the opponent up toward the `DIFFICULTY` floor; a loss or foul goes
   back to level 1. Total wins never drop and unlock `WEAPONS`, whose perks bend the round's
@@ -201,6 +206,8 @@ Pass every frame through `const gameDt = effects.step(dt)` and simulate with `ga
 it is 0 during the freeze on a hit. The container given to it is shaken, so it must rest
 at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `config.ts`.
 
+- `clash(muzzle, rival, voice, onMeet)` fires both guns: `BulletClash` flies the bullets together in slow
+  motion, then come the sparks, shockwave and clang. Tuned by `SHOT_FEEL.clash`.
 - `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
   (shotgun, `KnockBack`) or `coins` (golden gun, `Coins`).
 - A perfect win is a headshot: `CriticalShot` blacks out the town for `criticalMs` with everything

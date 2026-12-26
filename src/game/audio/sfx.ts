@@ -9,6 +9,9 @@ import { noise, tone } from '../core/audio/synth';
 export const SFX = {
     gunshot: 'gunshot',
     hit: 'hit',
+    headshot: 'headshot',
+    coins: 'coins',
+    bodyFall: 'bodyFall',
     unlock: 'unlock',
     rustle: 'rustle',
     crow: 'crow',
@@ -41,6 +44,29 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
     [SFX.hit]: (ctx, out, { volume, rate }) => {
         tone(ctx, out, { wave: 'sine', freq: 240, freqTo: 60, ms: 130, gain: 0.3 * volume, rate, delay: 25 });
         tone(ctx, out, { wave: 'triangle', freq: 2300, freqTo: 1100, ms: 260, gain: 0.07 * volume, rate, delay: 40 });
+    },
+
+    /** A perfect shot: a hard metallic ring over a sinking boom, filling the black screen. */
+    [SFX.headshot]: (ctx, out, { volume, rate }) => {
+        tone(ctx, out, { wave: 'square', freq: 1760, ms: 90, attack: 0.001, gain: 0.1 * volume, rate, delay: 120 });
+        tone(ctx, out, { wave: 'triangle', freq: 2637, ms: 620, attack: 0.001, gain: 0.14 * volume, rate, delay: 120 });
+        tone(ctx, out, { wave: 'sine', freq: 110, freqTo: 32, ms: 800, attack: 0.01, gain: 0.4 * volume, rate, delay: 120 });
+    },
+
+    /** Coins spilling on hard ground: bright clinks that thin out. */
+    [SFX.coins]: (ctx, out, { volume, rate }) => {
+        [2093, 2637, 2349, 3136, 2794, 2093, 3520, 2637].forEach((freq, i) => {
+            const delay = 60 + i * 55 + i * i * 9;
+            tone(ctx, out, { wave: 'triangle', freq, ms: 130, attack: 0.001, gain: 0.24 * (1 - i * 0.08) * volume, rate, delay });
+        });
+    },
+
+    /** A body landing on its back in the dirt, with a softer bounce. */
+    [SFX.bodyFall]: (ctx, out, { volume, rate }) => {
+        for (const [delay, level] of [[0, 1], [200, 0.35]]) {
+            tone(ctx, out, { wave: 'sine', freq: 120, freqTo: 45, ms: 170, attack: 0.002, gain: 0.5 * level * volume, rate, delay });
+            noise(ctx, out, { ms: 200, cutoff: 900, cutoffTo: 150, gain: 0.45 * level * volume, rate, delay });
+        }
     },
 
     /** A weapon earned: a quick rising arpeggio, held back until the gunshot has died down. */

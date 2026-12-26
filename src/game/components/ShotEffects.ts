@@ -4,6 +4,8 @@ import { SFX } from '../audio/sfx';
 import { SHOT_COLORS, SHOT_FEEL } from '../config';
 import type { ShotVoice } from '../config';
 import type { ScreenContext } from '../core/screens/Screen';
+import { BulletTrail } from './BulletTrail';
+import { Coins } from './Coins';
 import { Flash } from './Flash';
 import { MuzzleFlash } from './MuzzleFlash';
 import { Shake } from './Shake';
@@ -20,14 +22,16 @@ const SPARK_HEAD_START_MS = 45;
  * Everything a revolver shot does to the screen and the speakers.
  *
  * The game decides *when* a shot is fired and whether it lands; this only shows
- * it. `scene` is the container that shakes. It must rest at `(0, 0)`, and the
- * effects draw on top of what it holds when this is constructed.
+ * it. `scene` is the container that shakes. It must rest at `(0, 0)`. The
+ * effects draw on top of what it holds when this is constructed, except a
+ * bullet's trail, which passes behind.
  *
  * ```ts
  * this.effects = new ShotEffects(scene, context);
  *
  * this.effects.fire(muzzle, target); // bang: flash, smoke, kick, gunshot
  * this.effects.hit(target, muzzle);  // it landed: sparks, big kick, thud, freeze
+ * this.effects.clear();              // next round: sweep up what is left lying around
  *
  * update(dt: number): void {
  *     const gameDt = this.effects.step(dt); // 0 while frozen on a hit
@@ -38,10 +42,14 @@ const SPARK_HEAD_START_MS = 45;
 export class ShotEffects {
     private readonly muzzle = new MuzzleFlash();
     private readonly sparks = new Sparks();
+    private readonly trail = new BulletTrail();
+    private readonly coins = new Coins();
     private readonly overlay = new Sprite(Texture.WHITE);
     private readonly flash = new Flash(this.overlay, SHOT_FEEL.screenFlash);
     private readonly shake: Shake;
     private freezeLeft = 0;
+    /** What bursts out of a hit once the world moves again. */
+    private spill: (() => void) | null = null;
     private flashWait = 0;
 
     constructor(
@@ -53,8 +61,14 @@ export class ShotEffects {
 
         const layer = new Container();
         layer.eventMode = 'none';
-        layer.addChild(this.sparks.view, this.muzzle.view, this.overlay);
+        layer.addChild(this.coins.view, this.sparks.view, this.muzzle.view, this.overlay);
+        scene.addChildAt(this.trail.view, 0);
         scene.addChild(layer);
+    }
+
+    /** True while a hit holds the world still. */
+    get frozen(): boolean {
+        return this.freezeLeft > 0;
     }
 
     /** The gun goes off at `from`, aimed at `toward`. `voice` makes it a bigger or smaller gun. */
@@ -63,6 +77,7 @@ export class ShotEffects {
 
         this.muzzle.start(from.x, from.y, angle);
         this.sparks.emit({ ...SHOT_FEEL.smoke, ...pointOf(from), color: SHOT_COLORS.smoke, cone: [angle, 0.7] });
+        if (voice.special === 'trail') this.trail.start(from, toward);
         this.shake.start({ ...SHOT_FEEL.fireShake, amplitude: SHOT_FEEL.fireShake.amplitude * voice.kick });
         if (this.flashWait <= 0) {
             this.coverScreen();
@@ -72,8 +87,13 @@ export class ShotEffects {
         this.context.audio.play(SFX.gunshot, { rate: voice.rate * this.randomRate() });
     }
 
-    /** The bullet lands at `at`, having come from `from`. */
-    hit(at: PointData, from: PointData): void {
+    /** The bullet lands at `at`, having come from `from`, and holds the world still for `freezeMs`. */
+    hit(
+        at: PointData,
+        from: PointData,
+        voice: ShotVoice = PLAIN_VOICE,
+        freezeMs: number = SHOT_FEEL.hitFreezeMs,
+    ): void {
         const back = Math.atan2(from.y - at.y, from.x - at.x);
 
         // Sparks spray back at the shooter; embers go everywhere.
@@ -83,8 +103,30 @@ export class ShotEffects {
         );
         this.sparks.emit({ ...SHOT_FEEL.embers, ...pointOf(at), color: SHOT_COLORS.ember }, SPARK_HEAD_START_MS);
         this.shake.start(SHOT_FEEL.hitShake);
-        this.freezeLeft = SHOT_FEEL.hitFreezeMs;
+        this.freezeLeft = freezeMs;
         this.context.audio.play(SFX.hit, { rate: this.randomRate() });
+
+        if (voice.special === 'coins') {
+            const source = pointOf(at);
+            this.spill = () => {
+                this.coins.burst(source);
+                this.context.audio.play(SFX.coins);
+            };
+        }
+    }
+
+    /** A body hits the ground at `at`: dust and a thud. */
+    land(at: PointData): void {
+        this.sparks.emit({ ...SHOT_FEEL.throwBack.dust, ...pointOf(at), color: SHOT_COLORS.dust });
+        this.shake.start(SHOT_FEEL.fireShake);
+        this.context.audio.play(SFX.bodyFall);
+    }
+
+    /** Sweep away what outlives a shot, before the next round. */
+    clear(): void {
+        this.spill = null;
+        this.coins.clear();
+        this.trail.clear();
     }
 
     /**
@@ -103,9 +145,15 @@ export class ShotEffects {
         const held = Math.min(this.freezeLeft, frame);
         this.freezeLeft -= held;
         const live = frame - held;
+        if (this.spill && !this.frozen) {
+            this.spill();
+            this.spill = null;
+        }
 
         this.muzzle.update(live);
         this.sparks.update(live);
+        this.trail.update(live);
+        this.coins.update(live);
         return live;
     }
 

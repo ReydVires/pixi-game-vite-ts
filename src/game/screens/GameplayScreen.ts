@@ -1,7 +1,9 @@
 import { Container } from 'pixi.js';
 import type { Graphics, Sprite, Text } from 'pixi.js';
 import { SFX } from '../audio/sfx';
+import { CriticalShot } from '../components/CriticalShot';
 import { ShotEffects } from '../components/ShotEffects';
+import { ThrowBack } from '../components/ThrowBack';
 import { TownDrift } from '../components/TownDrift';
 import {
     ASSETS,
@@ -13,6 +15,7 @@ import {
     FAKE_OUTS,
     PIXEL,
     SCREEN_CENTER,
+    SHOT_FEEL,
     WEAPONS,
 } from '../config';
 import type { FakeOutLook, ShotVoice, Weapon } from '../config';
@@ -48,12 +51,17 @@ export class GameplayScreen implements Screen {
     /** Rules of the round being played, or of the next one between rounds. */
     private rules: DuelRules = this.nextRules();
     private audio: ScreenContext['audio'];
+    private responsive: ScreenContext['responsive'];
     private backdrop: Sprite;
     private drift: TownDrift;
     private haze: Graphics;
     private player: Gunfighter;
     private opponent: Gunfighter;
     private effects: ShotEffects;
+    private throwBack: ThrowBack;
+    private critical: CriticalShot;
+    /** Every text and button, hidden while a perfect shot has the screen. */
+    private hud: Container;
     private headline: Text;
     private detail: Text;
     private prompt: Text;
@@ -65,6 +73,7 @@ export class GameplayScreen implements Screen {
     init(context: ScreenContext, _params: void): void {
         const { world, ui, assets, audio, input, keyboard, responsive } = context;
         this.audio = audio;
+        this.responsive = responsive;
 
         this.backdrop = createTextureBackground(assets.texture(ASSETS.town), responsive, 1, PIXEL);
         this.drift = new TownDrift(context);
@@ -78,8 +87,14 @@ export class GameplayScreen implements Screen {
         // Shots shake the scene; the backdrop stays outside it so its edges never show.
         const scene = new Container();
         scene.addChild(this.player, this.opponent);
-        world.addChild(this.backdrop, this.drift.view, this.haze, scene);
+        this.critical = new CriticalShot(responsive);
+        world.addChild(this.backdrop, this.drift.view, this.haze, this.critical.cover, scene);
         this.effects = new ShotEffects(scene, context);
+        scene.addChild(this.critical.mark);
+        this.throwBack = new ThrowBack(this.opponent, { onLand: (at) => this.effects.land(at) });
+
+        this.hud = new Container();
+        ui.addChild(this.hud, this.critical.title);
 
         // Kept in the plain sky, above the sun and the shop signs.
         this.headline = createLabel('', { fontSize: 72 });
@@ -94,10 +109,10 @@ export class GameplayScreen implements Screen {
         this.banner.position.set(SCREEN_CENTER.x, 296);
         for (const label of [this.headline, this.detail, this.prompt, this.status, this.banner]) {
             label.anchor.set(0.5);
-            ui.addChild(label);
+            this.hud.addChild(label);
         }
         this.picker = new WeaponPicker();
-        ui.addChild(this.picker);
+        this.hud.addChild(this.picker);
 
         // Event timestamps share performance.now()'s clock and mark the press
         // itself, so reaction times aren't rounded up to the next frame.
@@ -127,7 +142,13 @@ export class GameplayScreen implements Screen {
         this.setState(tickDuel(this.state, now, this.rules));
         this.setFake(FAKE_OUTS.find(({ id }) => id === fakeAt(this.state, now)?.id) ?? null);
         // The wind blows on through every phase, so it never hints at the signal.
-        this.drift.update(this.effects.step(dt));
+        const live = this.effects.step(dt);
+        this.drift.update(live);
+        this.throwBack.update(live);
+        // The black lasts exactly as long as the freeze it covers.
+        if (this.effects.frozen) this.critical.update(dt);
+        else this.critical.end();
+        this.hud.visible = !this.critical.active;
     }
 
     destroy(): void {
@@ -136,6 +157,8 @@ export class GameplayScreen implements Screen {
     }
 
     private trigger(now: number): void {
+        // Let the finish play: what a tap would skip isn't on screen yet.
+        if (this.critical.active) return;
         this.setState(pressTrigger(this.state, now, this.rules));
     }
 
@@ -148,7 +171,7 @@ export class GameplayScreen implements Screen {
     }
 
     private swapWeapon(direction: 1 | -1, now: number): void {
-        if (!betweenRounds(this.state, now, this.rules)) return;
+        if (this.critical.active || !betweenRounds(this.state, now, this.rules)) return;
         const next = cycleWeapon(this.progress, WEAPONS, direction);
         if (next === this.progress) return;
 
@@ -245,6 +268,8 @@ export class GameplayScreen implements Screen {
             case 'waiting':
                 // A weapon just unlocked is drawn from here on, not halfway through the winning shot.
                 this.equip();
+                this.effects.clear();
+                this.throwBack.reset();
                 this.player.setPose('idle');
                 this.opponent.setSheet(STRANGER);
                 this.opponent.setPose('idle');
@@ -283,7 +308,7 @@ export class GameplayScreen implements Screen {
         switch (outcome) {
             case 'perfect':
             case 'win':
-                this.shoot(this.player, this.opponent, true, voice);
+                this.shoot(this.player, this.opponent, true, voice, outcome === 'perfect');
                 if (outcome === 'perfect') this.setText('PERFECT!', times, again, DUEL_COLORS.signal);
                 else this.setText('YOU WIN', `${times}\nPerfect: ${perfectMs} ms or less`, again);
                 break;
@@ -318,17 +343,32 @@ export class GameplayScreen implements Screen {
         }
     }
 
-    private shoot(shooter: Gunfighter, target: Gunfighter, lands: boolean, voice?: ShotVoice): void {
+    /** `critical` is a headshot: the screen goes black and marks it before anything moves on. */
+    private shoot(
+        shooter: Gunfighter,
+        target: Gunfighter,
+        lands: boolean,
+        voice?: ShotVoice,
+        critical = false,
+    ): void {
+        const { x: left, width } = this.responsive.visibleBounds;
+        const edge = left + width;
         const muzzle = { x: shooter.x + shooter.muzzle.x, y: shooter.y + shooter.muzzle.y };
-        // A level shot: it lands at the height it left the barrel.
-        const impact = { x: target.x, y: muzzle.y };
+        // A level shot: it lands at the height it left the barrel, or flies on past.
+        const chest = { x: target.x, y: muzzle.y };
 
         shooter.setPose('shoot');
-        this.effects.fire(muzzle, impact, voice);
+        this.effects.fire(muzzle, lands ? chest : { x: edge, y: muzzle.y }, voice);
         if (!lands) return;
 
         target.setPose(target.pose === 'yield' ? 'shot' : 'hit');
-        this.effects.hit(impact, muzzle);
+        const head = { x: target.x + target.hitHead.x, y: target.y + target.hitHead.y };
+        this.effects.hit(critical ? head : chest, muzzle, voice, critical ? SHOT_FEEL.criticalMs : undefined);
+        if (voice?.special === 'throw') this.throwBack.start(edge);
+        if (!critical) return;
+
+        this.critical.start(head);
+        this.audio.play(SFX.headshot);
     }
 
     private setText(headline: string, detail: string, prompt: string, color: number = COLORS.white): void {

@@ -21,6 +21,9 @@ export class Gunfighter extends Container {
     /** Where the bullet leaves the gun in the `shoot` pose, in local design units. */
     muzzle: PointData = { x: 0, y: 0 };
 
+    /** Middle of the head while recoiling from a hit, in local design units. */
+    hitHead: PointData = { x: 0, y: 0 };
+
     private readonly sprite = new Sprite();
     private frames: Partial<Record<Pose, Texture>>;
     private current: Pose = 'idle';
@@ -50,6 +53,7 @@ export class Gunfighter extends Container {
             this.frames[pose] = new Texture({ source, frame: new Rectangle(i * width, 0, width, height) });
         });
         this.muzzle = { x: muzzle.x * PIXEL * facing, y: -muzzle.y * PIXEL };
+        this.hitHead = { x: -FRAME.hitHead.x * PIXEL * facing, y: -FRAME.hitHead.y * PIXEL };
         this.setPose(this.current);
     }
 

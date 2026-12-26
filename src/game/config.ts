@@ -91,6 +91,8 @@ export const SHOT_COLORS = {
     spark: COLORS.gold,
     ember: COLORS.red,
     smoke: COLORS.silver,
+    dust: COLORS.cream,
+    critical: COLORS.red,
 } as const;
 
 /** How a shot feels. Times in ms, distances in design px. See `ShotEffects`. */
@@ -106,6 +108,39 @@ export const SHOT_FEEL = {
     sparks: { count: 18, speed: [260, 900], lifeMs: [180, 460], size: [4, 9] },
     embers: { count: 10, speed: [120, 480], lifeMs: [260, 620], size: [3, 7] },
     smoke: { count: 7, speed: [30, 150], lifeMs: [350, 750], size: [6, 13], gravity: -160 },
+    /** Perfect shot: how long the screen stays black, with everything frozen. Input waits for it. */
+    criticalMs: 900,
+    /** Rifle: how long the streak hangs, and the length of the dashes it breaks into. */
+    trail: { ms: 420, dash: 32 },
+    /** Golden gun. `floor` spreads the coins around the ground line. */
+    coins: {
+        count: 26,
+        speedX: [-330, 170],
+        speedY: [350, 1050],
+        lifeMs: [1700, 2600],
+        floor: [-24, 20],
+        gravity: 2300,
+        bounce: 0.45,
+        settleSpeed: 260,
+        spinRate: 0.018,
+    },
+    /**
+     * Shotgun: the flight back and the bounce after it. `angle` is how far the
+     * body turns, on top of the lean it is drawn with. `middle` and `lying` are
+     * the height of the body's middle when standing and when down.
+     */
+    throwBack: {
+        distance: 150,
+        height: 130,
+        airMs: 460,
+        bounceHeight: 22,
+        bounceMs: 200,
+        angle: Math.PI * 0.36,
+        middle: 150,
+        lying: 84,
+        halfLength: 150,
+        dust: { count: 14, speed: [60, 260], lifeMs: [260, 620], size: [4, 9], gravity: -80, cone: [-Math.PI / 2, 1.5] },
+    },
     /** Random pitch spread, so repeated shots never sound like one sample. */
     pitchSpread: 0.06,
 } as const;
@@ -330,14 +365,18 @@ export const FRAME = {
     groundY: 79,
     /** Revolver muzzle in the `shoot` pose: distance in front of the feet, and height above the ground. */
     muzzle: { x: 27, y: 53 },
+    /** Middle of the head in the `hit` and `shot` poses: distance behind the feet, and height. */
+    hitHead: { x: 19, y: 52 },
 } as const;
 
-/** How a gun sounds and kicks, relative to the plain revolver. */
+/** How a gun sounds, kicks and hits, relative to the plain revolver. */
 export interface ShotVoice {
     /** Pitch multiplier. Lower is a bigger gun. */
     readonly rate: number;
     /** Screen shake multiplier. */
     readonly kick: number;
+    /** What sets it apart: a streak in the air, a body thrown back, or a burst of coins. */
+    readonly special?: 'trail' | 'throw' | 'coins';
 }
 
 /** A weapon the player can carry: its rules, plus how it looks and sounds. */
@@ -377,7 +416,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 0,
         sheet: 'gunslingerRifle',
         muzzle: { x: 25, y: 51 },
-        voice: { rate: 1.2, kick: 1.2 },
+        voice: { rate: 1.2, kick: 1.2, special: 'trail' },
     },
     {
         id: 'shotgun',
@@ -388,7 +427,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 1,
         sheet: 'gunslingerShotgun',
         muzzle: { x: 19, y: 35 },
-        voice: { rate: 0.75, kick: 1.7 },
+        voice: { rate: 0.75, kick: 1.7, special: 'throw' },
     },
     {
         id: 'golden',
@@ -399,7 +438,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 0,
         sheet: 'gunslingerGolden',
         muzzle: { x: 27, y: 60 },
-        voice: { rate: 1.08, kick: 1.3 },
+        voice: { rate: 1.08, kick: 1.3, special: 'coins' },
     },
 ];
 

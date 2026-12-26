@@ -3,7 +3,16 @@
 <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- `viewport-fit=cover` lets the canvas paint under the safe areas (notch/status
+         bar at the top, home indicator at the bottom) instead of leaving black bars. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Deep-water tone from the pond palette: tints the mobile browser toolbars so
+         they read as part of the game instead of a bright bar around it. -->
+    <meta name="theme-color" content="#133e6d" />
+    <!-- Launch full-screen (no browser chrome) when opened from the home screen. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="/style.css">
     <title>Game</title>
 </head>

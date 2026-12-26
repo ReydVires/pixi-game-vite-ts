@@ -26,6 +26,24 @@ body {
 
 canvas {
     display: block;
+    /* The canvas must own its gestures, or iOS treats a long press as a
+       page gesture (scroll/zoom) instead of handing it to the game. */
+    touch-action: none;
+}
+
+/*
+ * The canvas is a game surface, not a document: suppress text selection, the
+ * iOS magnifier and the long-press "Copy" callout, so holding a finger down
+ * stays a hold (which the game reads as a stronger tap).
+ */
+#app,
+#game-container,
+canvas,
+#splash {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
 }
 
 /*

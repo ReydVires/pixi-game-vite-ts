@@ -60,8 +60,9 @@ src/game/
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
 │   ├── Pulse.ts           Sine scale pulse
 │   └── Spin.ts            Continuous rotation
-├── display/               Game-specific display objects (Gunfighter)
-├── logic/                 Pure game rules, no Pixi (duel.ts)
+├── display/               Game-specific display objects (Gunfighter, WeaponPicker)
+├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts)
+├── store.ts               Saved progress (localStorage), checked on load
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
 │   └── DesignGuideline.ts Responsive guideline: design area, letterbox, breakpoint badge (toggle G)
 └── screens/               The game's screens — most work happens here
@@ -158,6 +159,12 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   and the input event's own timestamp for shots, so reaction times are not frame-rounded.
 - `DUEL` in `config.ts` holds every timing and the perfect rule (a win at or under
   `perfectMs`). The values are first guesses, meant to be tuned.
+- `src/game/logic/progress.ts` holds levels and weapons. Each win in a row is a level, and
+  `rulesFor()` speeds the opponent up toward the `DIFFICULTY` floor; a loss or foul goes
+  back to level 1. Total wins never drop and unlock `WEAPONS`, whose perks bend the round's
+  rules. `store.ts` saves progress. Weapons are swapped between rounds with the arrow keys
+  or the picker's arrows; mid-duel every tap is a shot.
+- To add a weapon, add a `WEAPONS` entry in `config.ts` and a gunslinger sheet holding it.
 - `src/game/display/Gunfighter.ts` draws both duelists; `DUEL_COLORS` and `DUEL_VIEW` in
   `config.ts` hold the signal tint, text colors and placement.
 
@@ -177,7 +184,7 @@ Nothing in the template currently uses `Pulse` or `Spin`; they are kept in
 ## Shot feel
 
 `ShotEffects` owns everything a shot does to the screen and speakers. Call
-`fire(muzzle, target)` when the gun goes off and `hit(target, muzzle)` when it lands.
+`fire(muzzle, target, voice?)` when the gun goes off and `hit(target, muzzle)` when it lands.
 Pass every frame through `const gameDt = effects.step(dt)` and simulate with `gameDt`:
 it is 0 during the freeze on a hit. The container given to it is shaken, so it must rest
 at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `config.ts`.

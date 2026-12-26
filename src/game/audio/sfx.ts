@@ -9,6 +9,7 @@ import { noise, tone } from '../core/audio/synth';
 export const SFX = {
     gunshot: 'gunshot',
     hit: 'hit',
+    unlock: 'unlock',
 } as const;
 
 export type SfxName = (typeof SFX)[keyof typeof SFX];
@@ -34,6 +35,14 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
     [SFX.hit]: (ctx, out, { volume, rate }) => {
         tone(ctx, out, { wave: 'sine', freq: 240, freqTo: 60, ms: 130, gain: 0.3 * volume, rate, delay: 25 });
         tone(ctx, out, { wave: 'triangle', freq: 2300, freqTo: 1100, ms: 260, gain: 0.07 * volume, rate, delay: 40 });
+    },
+
+    /** A weapon earned: a quick rising arpeggio, held back until the gunshot has died down. */
+    [SFX.unlock]: (ctx, out, { volume, rate }) => {
+        [392, 523, 659, 784].forEach((freq, i) => {
+            const ms = i === 3 ? 420 : 110;
+            tone(ctx, out, { wave: 'square', freq, ms, gain: 0.12 * volume, rate, delay: 450 + i * 95 });
+        });
     },
 };
 

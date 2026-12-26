@@ -1,5 +1,6 @@
 import type { ColorSource } from 'pixi.js';
 import type { DuelRules } from './logic/duel';
+import type { DifficultyRules, WeaponRules } from './logic/progress';
 
 /** Logical game resolution. Portrait by default. */
 export const GAME_WIDTH = 768;
@@ -123,7 +124,23 @@ export const DUEL: DuelRules = {
     perfectMs: 300,
     // The result ignores input this long, so a late shot can't skip it.
     restartLockMs: 600,
+    // Early shots forgiven. Weapons can add to this.
+    spareShots: 0,
 };
+
+/**
+ * Rising difficulty. TUNE ME, as with `DUEL`. Each win in a row is a level, and
+ * each level moves the opponent's shot time from `DUEL` toward this floor. The
+ * floor is near the limit of human reactions: lower and high levels turn unfair.
+ */
+export const DIFFICULTY: DifficultyRules = {
+    floorMinMs: 270,
+    floorMaxMs: 350,
+    step: 0.12,
+};
+
+/** Where wins, level and weapon are remembered. Bump the version if the shape changes. */
+export const PROGRESS_STORAGE_KEY = 'game-shooter:progress:v1';
 
 /** Duel colors, by role. */
 export const DUEL_COLORS = {
@@ -156,6 +173,9 @@ export const ASSETS = {
     town: { alias: 'town', src: 'assets/town.png' },
     /** Character sheets, one row of `POSES`, each frame `FRAME` art pixels. */
     gunslinger: { alias: 'gunslinger', src: 'assets/gunslinger.png' },
+    gunslingerRifle: { alias: 'gunslinger-rifle', src: 'assets/gunslinger-rifle.png' },
+    gunslingerShotgun: { alias: 'gunslinger-shotgun', src: 'assets/gunslinger-shotgun.png' },
+    gunslingerGolden: { alias: 'gunslinger-golden', src: 'assets/gunslinger-golden.png' },
     outlaw: { alias: 'outlaw', src: 'assets/outlaw.png' },
     lawman: { alias: 'lawman', src: 'assets/lawman.png' },
 } as const;
@@ -169,8 +189,88 @@ export const FRAME = {
     height: 80,
     /** Row the boots stand on. */
     groundY: 79,
-    /** Gun muzzle in the `shoot` pose: distance in front of the feet, and height above the ground. */
+    /** Revolver muzzle in the `shoot` pose: distance in front of the feet, and height above the ground. */
     muzzle: { x: 27, y: 53 },
+} as const;
+
+/** How a gun sounds and kicks, relative to the plain revolver. */
+export interface ShotVoice {
+    /** Pitch multiplier. Lower is a bigger gun. */
+    readonly rate: number;
+    /** Screen shake multiplier. */
+    readonly kick: number;
+}
+
+/** A weapon the player can carry: its rules, plus how it looks and sounds. */
+export interface Weapon extends WeaponRules {
+    /** Shown in the picker and when unlocked. At most 12 characters. */
+    readonly name: string;
+    /** Gunslinger sheet holding this weapon. */
+    readonly sheet: keyof typeof ASSETS;
+    /** Its muzzle on that sheet, measured like `FRAME.muzzle`. */
+    readonly muzzle: { readonly x: number; readonly y: number };
+    readonly voice: ShotVoice;
+}
+
+/**
+ * Every weapon, in unlock order; the first is owned from the start. TUNE ME:
+ * the wins needed and the perks are first guesses. Each perk helps against the
+ * faster opponents of `DIFFICULTY`. The picker describes perks from these numbers.
+ */
+export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
+    {
+        id: 'revolver',
+        name: 'REVOLVER',
+        winsToUnlock: 0,
+        opponentDelayMs: 0,
+        perfectBonusMs: 0,
+        spareShots: 0,
+        sheet: 'gunslinger',
+        muzzle: FRAME.muzzle,
+        voice: { rate: 1, kick: 1 },
+    },
+    {
+        id: 'rifle',
+        name: 'RIFLE',
+        winsToUnlock: 2,
+        opponentDelayMs: 40,
+        perfectBonusMs: 0,
+        spareShots: 0,
+        sheet: 'gunslingerRifle',
+        muzzle: { x: 34, y: 54 },
+        voice: { rate: 1.2, kick: 1.2 },
+    },
+    {
+        id: 'shotgun',
+        name: 'SHOTGUN',
+        winsToUnlock: 5,
+        opponentDelayMs: 0,
+        perfectBonusMs: 0,
+        spareShots: 1,
+        sheet: 'gunslingerShotgun',
+        muzzle: { x: 31, y: 54 },
+        voice: { rate: 0.75, kick: 1.7 },
+    },
+    {
+        id: 'golden',
+        name: 'GOLDEN GUN',
+        winsToUnlock: 10,
+        opponentDelayMs: 60,
+        perfectBonusMs: 40,
+        spareShots: 0,
+        sheet: 'gunslingerGolden',
+        muzzle: { x: 28, y: 53 },
+        voice: { rate: 1.08, kick: 1.3 },
+    },
+];
+
+/** Weapon picker layout, in design px. The tap areas are boxes centred on each arrow. */
+export const PICKER_VIEW = {
+    nameY: 902,
+    perkY: 938,
+    nextY: 968,
+    arrowOffsetX: 288,
+    arrowTap: { width: 160, height: 104 },
 } as const;
 
 /** Bundled text face. The preloader loads it before any label is created. */

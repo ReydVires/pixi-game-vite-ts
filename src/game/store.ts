@@ -1,0 +1,30 @@
+import { PROGRESS_STORAGE_KEY, WEAPONS } from './config';
+import { ownedWeapons } from './logic/progress';
+import type { Progress } from './logic/progress';
+
+/** The player's saved progress. Anything missing, damaged or not earned falls back to a fresh start. */
+export function loadProgress(): Progress {
+    let saved: Partial<Record<keyof Progress, unknown>> = {};
+    try {
+        const parsed: unknown = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) ?? '{}');
+        if (typeof parsed === 'object' && parsed !== null) saved = parsed;
+    } catch {
+        // No storage (private mode) or a corrupt value: start fresh.
+    }
+
+    const wins = count(saved.wins);
+    const streak = Math.min(count(saved.streak), wins);
+    const weapon = ownedWeapons(wins, WEAPONS).find(({ id }) => id === saved.weapon) ?? WEAPONS[0];
+    return { wins, streak, bestLevel: Math.max(count(saved.bestLevel), streak + 1), weapon: weapon.id };
+}
+
+export function saveProgress(progress: Progress): void {
+    try {
+        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+    } catch {
+        // Progress still lasts until the page closes.
+    }
+}
+
+const count = (value: unknown): number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : 0;

@@ -329,7 +329,7 @@ export const FRAME = {
     /** Row the boots stand on. */
     groundY: 79,
     /** Revolver muzzle in the `shoot` pose: distance in front of the feet, and height above the ground. */
-    muzzle: { x: 30, y: 53 },
+    muzzle: { x: 27, y: 53 },
 } as const;
 
 /** How a gun sounds and kicks, relative to the plain revolver. */

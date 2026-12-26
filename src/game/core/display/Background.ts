@@ -32,15 +32,16 @@ export function createColorBackground(color: ColorSource, responsive: Responsive
 /**
  * Full-bleed image backdrop, scaled like CSS `background-size: cover`
  * (uniform scale, cropped) and re-fit whenever the viewport changes.
- * Pass an alpha below 1 to dim it (e.g. 0.5).
+ * Pass an alpha below 1 to dim it (e.g. 0.5), and a `minScale` to keep
+ * oversized art (such as pixel art) at a fixed scale until it no longer covers.
  */
-export function createTextureBackground(texture: Texture, responsive: Responsive, alpha = 1): Sprite {
+export function createTextureBackground(texture: Texture, responsive: Responsive, alpha = 1, minScale = 0): Sprite {
     const sprite = new Sprite({ texture });
     sprite.anchor.set(0.5);
     sprite.alpha = alpha;
 
     return bindFullBleed(responsive, sprite, ({ visibleBounds: { x, y, width, height } }) => {
-        sprite.scale.set(coverScale(width, height, texture.width, texture.height));
+        sprite.scale.set(Math.max(minScale, coverScale(width, height, texture.width, texture.height)));
         sprite.position.set(x + width / 2, y + height / 2);
     });
 }

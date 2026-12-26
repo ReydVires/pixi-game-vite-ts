@@ -158,10 +158,15 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
 `PreloaderScreen` loads the display font, then transitions with
 `await screens.start(SCREENS.Gameplay)`.
 
-The only bundled asset is `public/assets/logo.svg`, kept as a working example:
-the `ASSETS` registry in `config.ts` maps it, and `PreloaderScreen` loads it
-behind a `ProgressBar` before starting the game. Copy that block to preload your
-own art; replace or drop the logo entry once you have real assets.
+`PreloaderScreen` loads the display font, then transitions with
+`await screens.start(SCREENS.Gameplay)`.
+
+The bundled art is pixel art drawn at 1x in the `COLORS` palette and scaled by
+`PIXEL`. `PreloaderScreen` loads everything in `ASSETS` behind a `ProgressBar`.
+`public/assets/town.png` is the backdrop: draw it with
+`createTextureBackground(texture, responsive, 1, PIXEL)`. `gunslinger.png` faces
+right, `outlaw.png` and `lawman.png` face left; each is a row of `POSES`, shown
+through `src/game/display/Gunfighter.ts` (`setPose()`, `muzzle`, origin at the feet).
 
 Nothing in the template currently uses `Pulse` or `Spin`; they are kept in
 `src/game/components/` as copy-paste examples of reusable `Component`s.

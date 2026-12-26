@@ -122,8 +122,25 @@ export const SCREENS = {
  * with `await assets.load(ASSETS.yourKey)` — see the README cookbook.
  */
 export const ASSETS = {
-    /** Example asset: the logo the preloader loads behind its progress bar. */
-    logo: { alias: 'logo', src: 'assets/logo.svg' },
+    /** Dusk town street, 480x424 art pixels: larger than the screen so it can bleed past it. */
+    town: { alias: 'town', src: 'assets/town.png' },
+    /** Character sheets, one row of `POSES`, each frame `FRAME` art pixels. */
+    gunslinger: { alias: 'gunslinger', src: 'assets/gunslinger.png' },
+    outlaw: { alias: 'outlaw', src: 'assets/outlaw.png' },
+    lawman: { alias: 'lawman', src: 'assets/lawman.png' },
+} as const;
+
+/** Character poses, in the order they appear on every character sheet. */
+export const POSES = ['idle', 'draw', 'shoot', 'hit'] as const;
+
+/** Character sheet geometry, in art pixels. */
+export const FRAME = {
+    width: 72,
+    height: 80,
+    /** Row the boots stand on. */
+    groundY: 79,
+    /** Gun muzzle in the `shoot` pose: distance in front of the feet, and height above the ground. */
+    muzzle: { x: 27, y: 53 },
 } as const;
 
 /** Bundled text face. The preloader loads it before any label is created. */

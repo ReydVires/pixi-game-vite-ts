@@ -1,6 +1,8 @@
 import { Application, TextureStyle } from 'pixi.js';
+import { registerSfx } from './audio/sfx';
 import { CLEAR_COLOR, GAME_HEIGHT, GAME_WIDTH, SCREENS } from './config';
 import { AssetLoader } from './core/assets/AssetLoader';
+import { AudioManager } from './core/audio/AudioManager';
 import { Responsive } from './core/responsive/Responsive';
 import { ScreenManager } from './core/screens/ScreenManager';
 import { DesignGuideline } from './dev/DesignGuideline';
@@ -27,6 +29,7 @@ export interface GameOptions {
 export class Game {
     readonly app = new Application();
     readonly assets = new AssetLoader();
+    readonly audio = new AudioManager();
     readonly responsive: Responsive;
     readonly screens: ScreenManager;
 
@@ -35,7 +38,8 @@ export class Game {
 
     constructor() {
         this.responsive = new Responsive(this.app);
-        this.screens = new ScreenManager(this.app, this.assets, this.responsive);
+        this.screens = new ScreenManager(this.app, this.assets, this.audio, this.responsive);
+        registerSfx(this.audio);
         registerScreens(this.screens);
     }
 
@@ -83,6 +87,7 @@ export class Game {
     destroy(): void {
         this.guideline?.destroy();
         this.screens.dispose();
+        this.audio.destroy();
         this.responsive.destroy();
         this.app.destroy(true);
     }

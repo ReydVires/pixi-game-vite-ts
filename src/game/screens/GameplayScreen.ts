@@ -57,6 +57,7 @@ export class GameplayScreen implements Screen {
 
         this.backdrop = createTextureBackground(assets.texture(ASSETS.town), responsive, 1, PIXEL);
         this.haze = createColorBackground(DUEL_COLORS.haze, responsive);
+        this.haze.alpha = DUEL_VIEW.pickerHaze;
         this.player = new Gunfighter(assets, { ...this.weapon, facing: 1 });
         this.player.position.set(DUEL_VIEW.playerX, DUEL_VIEW.groundY);
         this.opponent = new Gunfighter(assets, { sheet: 'outlaw', facing: -1 });
@@ -138,6 +139,8 @@ export class GameplayScreen implements Screen {
 
         this.setProgress(next);
         this.equip();
+        // Puts the focus on the weapon; `show()` lifts it when the round starts.
+        this.haze.visible = true;
         // Hold the new weapon up, unless the last duel left him in a pose that shows it.
         if (this.player.pose === 'idle') this.player.setPose('draw');
     }
@@ -174,8 +177,8 @@ export class GameplayScreen implements Screen {
     private show(): void {
         // The whole town changes on the signal, so it reads without reading.
         this.backdrop.tint = this.state.phase === 'draw' ? DUEL_COLORS.signalTint : 0xffffff;
-        // Haze would dull the signal, so it lifts while the signal is up.
-        this.haze.alpha = this.state.phase === 'draw' ? 0 : DUEL_VIEW.haze.calm;
+        // The duel itself always plays in the full-color town.
+        this.haze.visible = false;
 
         this.picker.visible = this.state.phase === 'ready' || this.state.phase === 'over';
         this.banner.text = '';
@@ -250,8 +253,6 @@ export class GameplayScreen implements Screen {
         const impact = { x: target.x, y: muzzle.y };
 
         shooter.setPose('shoot');
-        // The town falls back so the shot stands out, but never while the signal is up.
-        if (this.state.phase !== 'draw') this.haze.alpha = DUEL_VIEW.haze.shot;
         this.effects.fire(muzzle, impact, voice);
         if (!lands) return;
 

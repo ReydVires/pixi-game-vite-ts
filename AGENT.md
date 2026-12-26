@@ -166,7 +166,7 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   or the picker's arrows; mid-duel every tap is a shot.
 - To add a weapon, add a `WEAPONS` entry in `config.ts` and a gunslinger sheet holding it.
   Each sheet has its own `shoot` pose, so set `muzzle` to match it.
-- `DUEL_VIEW.haze` fades the town behind the duelists, more strongly after a shot.
+- `DUEL_VIEW.pickerHaze` fades the town while the player swaps weapons; the duel plays in full color.
 - `src/game/display/Gunfighter.ts` draws both duelists; `DUEL_COLORS` and `DUEL_VIEW` in
   `config.ts` hold the signal tint, text colors and placement.
 

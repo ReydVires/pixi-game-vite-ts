@@ -157,8 +157,8 @@ export const DUEL_VIEW = {
     groundY: 860,
     playerX: 170,
     opponentX: GAME_WIDTH - 170,
-    /** Strength of the haze over the town, 0..1: normally, and from a shot until the next round. */
-    haze: { calm: 0.25, shot: 0.6 },
+    /** Strength of the haze over the town while the player swaps weapons, 0..1. */
+    pickerHaze: 0.6,
 } as const;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */

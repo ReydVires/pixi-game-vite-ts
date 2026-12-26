@@ -12,7 +12,8 @@ export type KeyCode =
     | 'KeyD'
     | 'KeyW'
     | 'KeyS'
-    | 'KeyG';
+    | 'KeyG'
+    | 'KeyL';
 
 /**
  * Keyboard input scoped to a screen.

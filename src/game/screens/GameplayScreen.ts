@@ -13,29 +13,41 @@ import {
     DUEL_COLORS,
     DUEL_VIEW,
     FAKE_OUTS,
+    LANGUAGES,
     PIXEL,
     SCREEN_CENTER,
     SHOT_FEEL,
     WEAPONS,
 } from '../config';
-import type { FakeOutLook, ShotVoice, Weapon } from '../config';
+import type { FakeOutLook, Language, ShotVoice, Weapon } from '../config';
 import { createColorBackground, createTextureBackground } from '../core/display/Background';
 import { createLabel } from '../core/display/Label';
 import type { Unsubscribe } from '../core/responsive/layout';
 import type { Screen, ScreenContext } from '../core/screens/Screen';
 import { Gunfighter } from '../display/Gunfighter';
 import type { GunfighterSheet } from '../display/Gunfighter';
+import { LanguageSwitch } from '../display/LanguageSwitch';
 import { WeaponPicker } from '../display/WeaponPicker';
 import { betweenRounds, fakeAt, pressTrigger, tickDuel } from '../logic/duel';
 import type { DuelResult, DuelRules, DuelState } from '../logic/duel';
 import { cycleWeapon, levelOf, recordOutcome, rulesFor, stageOf } from '../logic/progress';
 import type { Progress } from '../logic/progress';
-import { loadProgress, saveProgress } from '../store';
+import { loadLanguage, loadProgress, saveLanguage, saveProgress } from '../store';
+import { TEXTS } from '../texts';
+import type { Texts } from '../texts';
 
 /** Every opponent looks like this until the signal, so a lawman can't be told apart early. */
 const STRANGER: GunfighterSheet = { sheet: 'outlaw', facing: -1 };
 /** Who the stranger turns out to be when he shows his badge. */
 const LAWMAN: GunfighterSheet = { sheet: 'lawman', facing: -1 };
+
+/** What the labels say, in the language they are asked for. Anything left out is blank. */
+type Message = (texts: Texts, language: Language) => {
+    readonly headline?: string;
+    readonly detail?: string;
+    readonly prompt?: string;
+    readonly banner?: string;
+};
 
 /** Where a duelist's bullet leaves the gun, in scene units. */
 const muzzleOf = ({ x, y, muzzle }: Gunfighter): PointData => ({ x: x + muzzle.x, y: y + muzzle.y });
@@ -44,12 +56,15 @@ const muzzleOf = ({ x, y, muzzle }: Gunfighter): PointData => ({ x: x + muzzle.x
  * One quick-draw round: wait for the signal, shoot first, see the result, go
  * again. The rules live in `logic/duel.ts`; this screen feeds them time and
  * input, and draws whatever state comes back. Wins raise the level and unlock
- * weapons (`logic/progress.ts`); weapons are swapped between rounds.
+ * weapons (`logic/progress.ts`); weapons and language are swapped between rounds.
  */
 export class GameplayScreen implements Screen {
     private state: DuelState = { phase: 'ready' };
     /** The fake-out on screen. */
     private fake: FakeOutLook | null = null;
+    /** What is on screen now, kept so it can be said again in another language. */
+    private message: Message = () => ({});
+    private language: Language = loadLanguage();
     private progress: Progress = loadProgress();
     /** Rules of the round being played, or of the next one between rounds. */
     private rules: DuelRules = this.nextRules();
@@ -71,6 +86,7 @@ export class GameplayScreen implements Screen {
     private status: Text;
     private banner: Text;
     private picker: WeaponPicker;
+    private languageSwitch: LanguageSwitch;
     private subscriptions: Unsubscribe[] = [];
 
     init(context: ScreenContext, _params: void): void {
@@ -115,7 +131,8 @@ export class GameplayScreen implements Screen {
             this.hud.addChild(label);
         }
         this.picker = new WeaponPicker();
-        this.hud.addChild(this.picker);
+        this.languageSwitch = new LanguageSwitch();
+        this.hud.addChild(this.picker, this.languageSwitch);
 
         // Event timestamps share performance.now()'s clock and mark the press
         // itself, so reaction times aren't rounded up to the next frame.
@@ -123,19 +140,26 @@ export class GameplayScreen implements Screen {
             input.on(({ nativeEvent, global }) => {
                 // Pixi's legacy touch fallback carries no timestamp.
                 const now = 'timeStamp' in nativeEvent ? nativeEvent.timeStamp : performance.now();
-                // Mid-duel the arrows are hidden and every tap is a shot.
+                // Mid-duel the arrows and the language switch are hidden and every tap is a shot.
                 const arrow = this.picker.visible ? this.picker.arrowAt(this.picker.toLocal(global)) : null;
                 if (arrow) this.swapWeapon(arrow, now);
+                else if (this.languageSwitch.visible && this.languageSwitch.isAt(this.languageSwitch.toLocal(global))) {
+                    this.swapLanguage(now);
+                }
                 else this.trigger(now);
             }),
             keyboard.onKeyDown('ArrowLeft', (event) => this.swapWeapon(-1, event.timeStamp)),
             keyboard.onKeyDown('ArrowRight', (event) => this.swapWeapon(1, event.timeStamp)),
+            keyboard.onKeyDown('KeyL', (event) => {
+                if (!event.repeat) this.swapLanguage(event.timeStamp);
+            }),
             keyboard.onKeyDown('Space', (event) => {
                 event.preventDefault();
                 if (!event.repeat) this.trigger(event.timeStamp);
             }),
         ];
 
+        this.setLanguage(this.language);
         this.show();
     }
 
@@ -186,6 +210,24 @@ export class GameplayScreen implements Screen {
         if (this.player.pose === 'idle') this.player.setPose('draw');
     }
 
+    /** Move on to the next language, between rounds only: mid-duel the words are part of the game. */
+    private swapLanguage(now: number): void {
+        if (this.critical.active || !betweenRounds(this.state, now, this.rules)) return;
+        const next = LANGUAGES[(LANGUAGES.indexOf(this.language) + 1) % LANGUAGES.length];
+        saveLanguage(next);
+        this.setLanguage(next);
+    }
+
+    private setLanguage(language: Language): void {
+        this.language = language;
+        // Tells screen readers and the browser's own translator.
+        document.documentElement.lang = language;
+        this.languageSwitch.show(language);
+        this.critical.setText(TEXTS[language]);
+        this.showProgress();
+        this.showMessage();
+    }
+
     /** Put the weapon in hand on screen. */
     private equip(): void {
         this.player.setSheet({ ...this.weapon, facing: 1 });
@@ -200,8 +242,8 @@ export class GameplayScreen implements Screen {
 
     private showProgress(): void {
         const { wins, bestLevel } = this.progress;
-        this.status.text = `LEVEL ${levelOf(this.progress)}  BEST ${bestLevel}  WINS ${wins}`;
-        this.picker.show(this.weapon, wins);
+        this.status.text = TEXTS[this.language].status(levelOf(this.progress), bestLevel, wins);
+        this.picker.show(this.weapon, wins, this.language);
     }
 
     private setState(next: DuelState): void {
@@ -227,12 +269,16 @@ export class GameplayScreen implements Screen {
             this.opponent.setPose('idle');
             this.banner.text = '';
             // A forgiven early shot may have replaced the word; leave that up.
-            if (last.word && this.headline.text === last.word) this.setText('Steady...', '', '');
+            if (last.word && this.headline.text === last.word[this.language]) {
+                this.say(({ steady }) => ({ headline: steady }));
+            }
         }
         if (next) {
             if (next.feint) this.opponent.setPose('feint');
-            if (next.word) this.setText(next.word, '', '', DUEL_COLORS.signal);
-            if (next.caption) this.banner.text = next.caption;
+            const { word, caption } = next;
+            if (word) this.say((_, language) => ({ headline: word[language] }), DUEL_COLORS.signal);
+            // Straight to the label: a noise leaves the other texts up.
+            if (caption) this.banner.text = caption[this.language];
             if (next.sound) this.audio.play(SFX[next.sound]);
         }
     }
@@ -241,7 +287,7 @@ export class GameplayScreen implements Screen {
     private get hint(): string {
         const level = levelOf(this.progress);
         const stage = stageOf(level, DIFFICULTY.stages);
-        return stage?.fromLevel === level ? (stage.hint ?? '') : '';
+        return stage?.fromLevel === level ? (stage.hint?.[this.language] ?? '') : '';
     }
 
     /** The opponent gives up, or turns out to be a lawman. Shown on the very frame of the signal. */
@@ -261,12 +307,12 @@ export class GameplayScreen implements Screen {
         this.haze.visible = false;
 
         this.picker.visible = this.state.phase === 'ready' || this.state.phase === 'over';
-        this.banner.text = '';
+        this.languageSwitch.visible = this.picker.visible;
 
         switch (this.state.phase) {
             case 'ready':
                 this.showProgress();
-                this.setText('QUICK DRAW', 'Wait for the signal,\nthen shoot first.', 'Tap or Space to start');
+                this.say(({ title, howTo, start }) => ({ headline: title, detail: howTo, prompt: start }));
                 break;
             case 'waiting':
                 // A weapon just unlocked is drawn from here on, not halfway through the winning shot.
@@ -276,14 +322,17 @@ export class GameplayScreen implements Screen {
                 this.player.setPose('idle');
                 this.opponent.setSheet(STRANGER);
                 this.opponent.setPose('idle');
-                if (this.state.round.clashes > 0) this.setText('Steady...', 'No tricks this time.', '');
-                else this.setText('Steady...', this.hint, '');
+                if (this.state.round.clashes > 0) {
+                    this.say(({ steady, noTricks }) => ({ headline: steady, detail: noTricks }));
+                } else {
+                    this.say(({ steady }) => ({ headline: steady, detail: this.hint }));
+                }
                 break;
             case 'draw':
                 this.player.setPose('draw');
                 if (this.state.round.intent === 'shoot') this.opponent.setPose('draw');
                 else this.showYield(this.state.round.intent);
-                this.setText('DRAW!', '', '', DUEL_COLORS.signal);
+                this.say(({ draw }) => ({ headline: draw }), DUEL_COLORS.signal);
                 break;
             case 'clash':
                 this.showClash(this.state);
@@ -297,69 +346,83 @@ export class GameplayScreen implements Screen {
     private showSpareShot(): void {
         this.shoot(this.player, this.opponent, false, this.weapon.voice);
         // If the signal beat the shot to the screen, leave it up: the duel is on.
-        if (this.state.phase === 'waiting') this.setText('TOO EARLY!', 'Forgiven. Hold...', '', DUEL_COLORS.danger);
+        if (this.state.phase === 'waiting') {
+            // A noise's caption stays up: it may be what drew the shot.
+            const banner = this.banner.text;
+            this.say(({ tooEarly, forgiven }) => ({ headline: tooEarly, detail: forgiven, banner }), DUEL_COLORS.danger);
+        }
     }
 
     /** Both shot at almost the same time: the bullets meet, and the round is drawn again. */
     private showClash({ round, reactionMs }: Extract<DuelState, { phase: 'clash' }>): void {
         this.player.setPose('shoot');
         this.opponent.setPose('shoot');
-        this.setText('', '', '');
+        this.say(() => ({}));
         // Pushes the town back, so the bullets and sparks stand out.
         this.haze.visible = true;
         this.effects.clash(muzzleOf(this.player), muzzleOf(this.opponent), this.weapon.voice, () => {
-            const times = `You: ${Math.round(reactionMs)} ms\nOpponent: ${Math.round(round.opponentMs)} ms`;
-            this.setText('CLASH!', times, 'Nobody hit. Get ready!', DUEL_COLORS.signal);
+            this.say(
+                ({ clash, you, opponent, clashPrompt }) => ({
+                    headline: clash,
+                    detail: `${you(Math.round(reactionMs))}\n${opponent(Math.round(round.opponentMs))}`,
+                    prompt: clashPrompt,
+                }),
+                DUEL_COLORS.signal,
+            );
         });
     }
 
     private showResult({ outcome, reactionMs, opponentMs, perfectMs, intent, fooled }: DuelResult): void {
         // Read before the win is counted: it belongs to the round just played.
         const { voice } = this.weapon;
-        const fallen = this.progress.streak > 0 ? '\nBack to level 1' : '';
+        const fell = this.progress.streak > 0;
         const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS);
         this.setProgress(progress);
 
-        const you = reactionMs === null ? '' : `You: ${Math.round(reactionMs)} ms\n`;
-        const times = `${you}Opponent: ${Math.round(opponentMs)} ms`;
-        const again = 'Tap or Space to duel again';
+        /** Show the result, and any weapon it earned, under a headline and its detail. */
+        const tell = (words: (texts: Texts) => readonly [headline: string, detail: string], color?: number): void =>
+            this.say((texts, language) => {
+                const [headline, detail] = words(texts);
+                const banner = unlocked ? texts.newWeapon(unlocked.name[language]) : '';
+                return { headline, detail, prompt: texts.again, banner };
+            }, color);
+        const times = ({ you, opponent }: Texts): string =>
+            `${reactionMs === null ? '' : `${you(Math.round(reactionMs))}\n`}${opponent(Math.round(opponentMs))}`;
+        const fallen = ({ backToStart }: Texts): string => (fell ? `\n${backToStart}` : '');
 
         switch (outcome) {
             case 'perfect':
+                this.shoot(this.player, this.opponent, true, voice, true);
+                tell((t) => [t.perfect, times(t)], DUEL_COLORS.signal);
+                break;
             case 'win':
-                this.shoot(this.player, this.opponent, true, voice, outcome === 'perfect');
-                if (outcome === 'perfect') this.setText('PERFECT!', times, again, DUEL_COLORS.signal);
-                else this.setText('YOU WIN', `${times}\nPerfect: ${perfectMs} ms or less`, again);
+                this.shoot(this.player, this.opponent, true, voice);
+                tell((t) => [t.win, `${times(t)}\n${t.perfectLimit(perfectMs)}`]);
                 break;
             case 'lose':
                 this.shoot(this.opponent, this.player, true);
-                this.setText('TOO SLOW', times + fallen, again, DUEL_COLORS.danger);
+                tell((t) => [t.lose, times(t) + fallen(t)], DUEL_COLORS.danger);
                 break;
             case 'foul':
                 this.shoot(this.player, this.opponent, false, voice);
-                this.setText(
-                    'FOUL!',
-                    `${fooled ? 'You fell for a fake.' : 'You drew too early.'}${fallen}`,
-                    again,
-                    DUEL_COLORS.danger,
-                );
+                tell((t) => [t.foul, (fooled ? t.fooled : t.drewEarly) + fallen(t)], DUEL_COLORS.danger);
                 break;
             case 'spared':
                 this.player.setPose('idle');
-                if (intent === 'lawman') this.setText('GOOD EYE!', 'He was a lawman.\nYou held your fire.', again);
-                else this.setText('MERCY!', 'He gave up.\nYou held your fire.', again);
+                if (intent === 'lawman') tell((t) => [t.sparedLawman, t.sparedLawmanDetail]);
+                else tell((t) => [t.sparedOutlaw, t.sparedOutlawDetail]);
                 break;
             case 'wronged':
                 this.shoot(this.player, this.opponent, true, voice);
-                if (intent === 'lawman') this.setText('OUTLAWED!', `You shot a lawman.${fallen}`, again, DUEL_COLORS.danger);
-                else this.setText('DISGRACE!', `He had given up.${fallen}`, again, DUEL_COLORS.danger);
+                if (intent === 'lawman') {
+                    tell((t) => [t.wrongedLawman, t.wrongedLawmanDetail + fallen(t)], DUEL_COLORS.danger);
+                } else {
+                    tell((t) => [t.wrongedOutlaw, t.wrongedOutlawDetail + fallen(t)], DUEL_COLORS.danger);
+                }
                 break;
         }
 
-        if (unlocked) {
-            this.banner.text = `NEW WEAPON: ${unlocked.name}`;
-            this.audio.play(SFX.unlock);
-        }
+        if (unlocked) this.audio.play(SFX.unlock);
     }
 
     /** `critical` is a headshot: the screen goes black and marks it, then the target is knocked down. */
@@ -393,10 +456,18 @@ export class GameplayScreen implements Screen {
         this.audio.play(SFX.headshot);
     }
 
-    private setText(headline: string, detail: string, prompt: string, color: number = COLORS.white): void {
-        this.headline.text = headline;
+    /** Replace everything the labels say. */
+    private say(message: Message, color: number = COLORS.white): void {
+        this.message = message;
         this.headline.style.fill = color;
+        this.showMessage();
+    }
+
+    private showMessage(): void {
+        const { headline = '', detail = '', prompt = '', banner = '' } = this.message(TEXTS[this.language], this.language);
+        this.headline.text = headline;
         this.detail.text = detail;
         this.prompt.text = prompt;
+        this.banner.text = banner;
     }
 }

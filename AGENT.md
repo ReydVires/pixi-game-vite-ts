@@ -61,9 +61,10 @@ src/game/
 │   ├── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
 │   ├── Pulse.ts           Sine scale pulse
 │   └── Spin.ts            Continuous rotation
-├── display/               Game-specific display objects (Gunfighter, WeaponPicker)
+├── display/               Game-specific display objects (Gunfighter, WeaponPicker, LanguageSwitch)
 ├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts)
-├── store.ts               Saved progress (localStorage), checked on load
+├── store.ts               Saved progress and language (localStorage), checked on load
+├── texts.ts               Every sentence on screen, in every language
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
 │   └── DesignGuideline.ts Responsive guideline: design area, letterbox, breakpoint badge (toggle G)
 └── screens/               The game's screens — most work happens here
@@ -196,6 +197,19 @@ add `OPPONENT_POSES`), shown through `src/game/display/Gunfighter.ts` (`setPose(
 
 Nothing in the template currently uses `Pulse` or `Spin`; they are kept in
 `src/game/components/` as copy-paste examples of reusable `Component`s.
+
+## Languages
+
+The game speaks English and Indonesian (`LANGUAGES` in `config.ts`). It starts in the player's saved choice,
+else the browser's language, else English. The `EN ID` switch or `L` changes it between rounds.
+
+- Never write a sentence in a screen: add it to `Texts` in `src/game/texts.ts` and show it with `say()`,
+  which can repeat it when the language changes. Text that belongs to a `config.ts` entry (weapon names,
+  fake-out words, stage hints) is `Localized` there. A missing translation is a type error.
+- Nothing wraps, so keep to the line lengths noted in `texts.ts`.
+- Fake-out words must look like that language's signal: `DRAW!` / `DRAT!`, `TEMBAK!` / `TOMBAK!`.
+- To add a language, extend `LANGUAGES` and fill in what the type-check reports. Check first that the bundled font has
+  its letters, and widen `LANGUAGE_VIEW.tap`.
 
 ## Shot feel
 

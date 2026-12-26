@@ -48,7 +48,7 @@ export class WeaponPicker extends Container {
 /** Written from the numbers, so tuning a weapon can't leave its description behind. */
 function describePerk({ opponentDelayMs, perfectBonusMs, spareShots }: Weapon): string {
     const perks: string[] = [];
-    if (opponentDelayMs > 0) perks.push(`Outlaw +${opponentDelayMs} ms`);
+    if (opponentDelayMs > 0) perks.push(`Opponent +${opponentDelayMs} ms`);
     if (perfectBonusMs > 0) perks.push(`Perfect +${perfectBonusMs} ms`);
     if (spareShots > 0) perks.push(`Forgives ${spareShots} early ${spareShots === 1 ? 'shot' : 'shots'}`);
     return perks.join(', ') || 'No tricks';

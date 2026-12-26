@@ -271,7 +271,7 @@ export class GameplayScreen implements Screen {
         this.setProgress(progress);
 
         const you = reactionMs === null ? '' : `You: ${Math.round(reactionMs)} ms\n`;
-        const times = `${you}Outlaw: ${Math.round(opponentMs)} ms`;
+        const times = `${you}Opponent: ${Math.round(opponentMs)} ms`;
         const again = 'Tap or Space to duel again';
 
         switch (outcome) {

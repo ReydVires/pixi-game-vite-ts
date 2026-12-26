@@ -143,6 +143,23 @@ export const SHOT_FEEL = {
         halfLength: 150,
         dust: { count: 14, speed: [60, 260], lifeMs: [260, 620], size: [4, 9], gravity: -80, cone: [-Math.PI / 2, 1.5] },
     },
+    /**
+     * Both bullets meet in mid-air. Time runs at `slowMo` for `flightMs` (real
+     * time) until they do. Keep `flightMs` above `screenFlash.minGapMs`, or the
+     * impact gets no flash.
+     */
+    clash: {
+        flightMs: 480,
+        slowMo: 0.2,
+        freezeMs: 130,
+        shake: { amplitude: 26, ms: 420 },
+        /** The opponent's gun, a little deeper so the two shots don't blur into one. */
+        opponentRate: 0.85,
+        volume: 0.6,
+        wave: { ms: 420, radius: [16, 300], blocks: 40 },
+        sparks: { count: 34, speed: [300, 1150], lifeMs: [260, 700], size: [4, 10] },
+        embers: { count: 16, speed: [120, 620], lifeMs: [400, 900], size: [3, 7] },
+    },
     /** Random pitch spread, so repeated shots never sound like one sample. */
     pitchSpread: 0.06,
 } as const;
@@ -199,6 +216,18 @@ export const DUEL: DuelRules = {
     lawmanShare: 0.5,
     // Hold fire this long to spare one. Longer than any opponent takes to shoot.
     holdMs: 1200,
+    // `DIFFICULTY.stages` sets these along with its twists.
+    readMs: 0,
+    readPerfectMs: 0,
+    // Shots this close together meet in mid-air and the round is drawn again.
+    // Halved by each clash in a row: 25, 12.5, 6.25...
+    clashMs: 25,
+    clashShrink: 0.5,
+    // The clash plays this long. Keep it well above `SHOT_FEEL.clash.flightMs`.
+    clashShowMs: 1700,
+    // Suspense before the second signal, shorter than the first.
+    redrawWaitMinMs: 900,
+    redrawWaitMaxMs: 2200,
 };
 
 /** A stage, plus the hint shown on its first level: two lines of at most 24 characters. */

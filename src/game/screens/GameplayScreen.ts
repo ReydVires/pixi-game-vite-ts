@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import type { Graphics, Sprite, Text } from 'pixi.js';
+import type { Graphics, PointData, Sprite, Text } from 'pixi.js';
 import { SFX } from '../audio/sfx';
 import { CriticalShot } from '../components/CriticalShot';
 import { KnockBack } from '../components/KnockBack';
@@ -36,6 +36,9 @@ import { loadProgress, saveProgress } from '../store';
 const STRANGER: GunfighterSheet = { sheet: 'outlaw', facing: -1 };
 /** Who the stranger turns out to be when he shows his badge. */
 const LAWMAN: GunfighterSheet = { sheet: 'lawman', facing: -1 };
+
+/** Where a duelist's bullet leaves the gun, in scene units. */
+const muzzleOf = ({ x, y, muzzle }: Gunfighter): PointData => ({ x: x + muzzle.x, y: y + muzzle.y });
 
 /**
  * One quick-draw round: wait for the signal, shoot first, see the result, go
@@ -273,13 +276,17 @@ export class GameplayScreen implements Screen {
                 this.player.setPose('idle');
                 this.opponent.setSheet(STRANGER);
                 this.opponent.setPose('idle');
-                this.setText('Steady...', this.hint, '');
+                if (this.state.round.clashes > 0) this.setText('Steady...', 'No tricks this time.', '');
+                else this.setText('Steady...', this.hint, '');
                 break;
             case 'draw':
                 this.player.setPose('draw');
                 if (this.state.round.intent === 'shoot') this.opponent.setPose('draw');
                 else this.showYield(this.state.round.intent);
                 this.setText('DRAW!', '', '', DUEL_COLORS.signal);
+                break;
+            case 'clash':
+                this.showClash(this.state);
                 break;
             case 'over':
                 this.showResult(this.state.result);
@@ -293,9 +300,21 @@ export class GameplayScreen implements Screen {
         if (this.state.phase === 'waiting') this.setText('TOO EARLY!', 'Forgiven. Hold...', '', DUEL_COLORS.danger);
     }
 
-    private showResult({ outcome, reactionMs, opponentMs, intent, fooled }: DuelResult): void {
-        // Read before the win is counted: these belong to the round just played.
-        const { perfectMs } = this.rules;
+    /** Both shot at almost the same time: the bullets meet, and the round is drawn again. */
+    private showClash({ round, reactionMs }: Extract<DuelState, { phase: 'clash' }>): void {
+        this.player.setPose('shoot');
+        this.opponent.setPose('shoot');
+        this.setText('', '', '');
+        // Pushes the town back, so the bullets and sparks stand out.
+        this.haze.visible = true;
+        this.effects.clash(muzzleOf(this.player), muzzleOf(this.opponent), this.weapon.voice, () => {
+            const times = `You: ${Math.round(reactionMs)} ms\nOpponent: ${Math.round(round.opponentMs)} ms`;
+            this.setText('CLASH!', times, 'Nobody hit. Get ready!', DUEL_COLORS.signal);
+        });
+    }
+
+    private showResult({ outcome, reactionMs, opponentMs, perfectMs, intent, fooled }: DuelResult): void {
+        // Read before the win is counted: it belongs to the round just played.
         const { voice } = this.weapon;
         const fallen = this.progress.streak > 0 ? '\nBack to level 1' : '';
         const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS);
@@ -353,7 +372,7 @@ export class GameplayScreen implements Screen {
     ): void {
         const { x: left, width } = this.responsive.visibleBounds;
         const edge = left + width;
-        const muzzle = { x: shooter.x + shooter.muzzle.x, y: shooter.y + shooter.muzzle.y };
+        const muzzle = muzzleOf(shooter);
         // A level shot: it lands at the height it left the barrel, or flies on past.
         const chest = { x: target.x, y: muzzle.y };
 

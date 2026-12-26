@@ -76,12 +76,15 @@ export function rulesFor(
     const faster = (start: number, floor: number): number => floor + (start - floor) * left;
     const stage = stageOf(level, difficulty.stages);
     const readMs = stage?.readMs ?? 0;
+    const readPerfectMs = stage?.perfectBonusMs ?? 0;
 
     return {
         ...base,
         opponentMinMs: faster(base.opponentMinMs, difficulty.floorMinMs) + readMs + weapon.opponentDelayMs,
         opponentMaxMs: faster(base.opponentMaxMs, difficulty.floorMaxMs) + readMs + weapon.opponentDelayMs,
-        perfectMs: base.perfectMs + (stage?.perfectBonusMs ?? 0) + weapon.perfectBonusMs,
+        perfectMs: base.perfectMs + readPerfectMs + weapon.perfectBonusMs,
+        readMs,
+        readPerfectMs,
         spareShots: base.spareShots + weapon.spareShots,
         fakesMin: stage?.fakesMin ?? base.fakesMin,
         fakesMax: stage?.fakesMax ?? base.fakesMax,

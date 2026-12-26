@@ -48,11 +48,17 @@ src/game/
 ├── core/                  Reusable engine plumbing — treat as stable
 │   ├── screens/           Screen interface + ScreenManager (lifecycle & transitions)
 │   ├── input/             PointerInput + KeyboardInput (screen-scoped)
+│   ├── audio/             AudioManager (unlock, volume, mute) + synth.ts (tone/noise)
+│   ├── tween.ts           Tweens + Easing, ticked by hand
 │   ├── assets/            AssetLoader (texture + web-font registry with progress)
 │   ├── display/           createColorBackground, createTextureBackground, createImage, createLabel, ProgressBar
 │   ├── responsive/        Responsive + pure geometry helpers (layout.ts)
 │   └── entities/          Entity + Component (composable per-frame behavior)
-├── components/            Reusable components (Spin, Pulse) — copy-paste examples
+├── audio/sfx.ts           The sound bank: SFX names and their synthesised recipes
+├── rules/particles.ts     Pure particle motion, drawn by Sparks
+├── components/            Reusable components
+│   ├── ShotEffects.ts     A whole revolver shot: fire(), hit(), step(dt) — start here
+│   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
 │   ├── Pulse.ts           Sine scale pulse
 │   └── Spin.ts            Continuous rotation
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
@@ -91,7 +97,7 @@ interface Screen<P = void> {
 }
 ```
 
-**`ScreenContext`** — `{ app, world, ui, screens, assets, input, keyboard, responsive }`.
+**`ScreenContext`** — `{ app, world, ui, screens, assets, audio, input, keyboard, responsive }`.
 
 **`world` vs `ui`** — both share the 768×1024 design space and the same uniform
 scale. `world` may extend past the design area (letterbox margins) for full-bleed
@@ -142,8 +148,8 @@ screen pixels (outside the world/ui transform) and is tree-shaken from prod.
 
 ## Current implementation: Gameplay placeholder
 
-`GameplayScreen` (`src/game/screens/GameplayScreen.ts`) draws the color background
-into `world` and a single centered `createLabel('Gameplay')` in `ui`.
+`GameplayScreen` (`src/game/screens/GameplayScreen.ts`) is a
+firing range: every tap fires a shot that lands where the player tapped.
 `PreloaderScreen` loads the display font, then transitions with
 `await screens.start(SCREENS.Gameplay)`. This is the starting point for the real
 game — build it in `GameplayScreen`.
@@ -155,6 +161,14 @@ own art; replace or drop the logo entry once you have real assets.
 
 Nothing in the template currently uses `Pulse` or `Spin`; they are kept in
 `src/game/components/` as copy-paste examples of reusable `Component`s.
+
+## Shot feel
+
+`ShotEffects` owns everything a shot does to the screen and speakers. Call
+`fire(muzzle, target)` when the gun goes off and `hit(target, muzzle)` when it lands.
+Pass every frame through `const gameDt = effects.step(dt)` and simulate with `gameDt`:
+it is 0 during the freeze on a hit. The container given to it is shaken, so it must rest
+at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `config.ts`.
 
 ## Conventions
 

@@ -22,10 +22,44 @@ export const COLORS = {
     clear: 0x028af8,
     white: 0xffffff,
     black: 0x000000,
+    muzzleCore: 0xfff6d8,
+    muzzleGlow: 0xffc83d,
+    muzzleEdge: 0xf0641e,
+    spark: 0xffb62e,
+    ember: 0xe8481c,
+    smoke: 0xcfc4b4,
 } as const;
 
 /** Color shown before the first screen draws anything. */
 export const CLEAR_COLOR: ColorSource = COLORS.clear;
+
+/** Sound levels, and where the player's own volume/mute choice is remembered. */
+export const AUDIO_SETTINGS = {
+    /** Master level, 0..1. */
+    masterVolume: 0.8,
+    /** Level of the effects bus, relative to master. */
+    sfxVolume: 1,
+    /** Start muted? A choice saved by the player wins over this. */
+    muted: false,
+    storageKey: 'game-shooter:audio',
+} as const;
+
+/** How a shot feels. Times in ms, distances in design px. See `ShotEffects`. */
+export const SHOT_FEEL = {
+    /** World frozen on a hit. Past ~120 ms it reads as a stutter, not a punch. */
+    hitFreezeMs: 90,
+    muzzleFlash: { pixel: 11, holdMs: 35, fadeMs: 80 },
+    /** Kick of the gun going off, and the bigger one when the bullet lands. */
+    fireShake: { amplitude: 9, ms: 180 },
+    hitShake: { amplitude: 20, ms: 340 },
+    /** Full-screen flash. Faint, and never over 3 a second, to stay safe for photosensitive players. */
+    screenFlash: { peak: 0.35, ms: 120, minGapMs: 350 },
+    sparks: { count: 18, speed: [260, 900], lifeMs: [180, 460], size: [4, 9] },
+    embers: { count: 10, speed: [120, 480], lifeMs: [260, 620], size: [3, 7] },
+    smoke: { count: 7, speed: [30, 150], lifeMs: [350, 750], size: [6, 13], gravity: -160 },
+    /** Random pitch spread, so repeated shots never sound like one sample. */
+    pitchSpread: 0.06,
+} as const;
 
 /** Unique keys used with `ScreenManager.register` and `ScreenManager.start`. */
 export const SCREENS = {

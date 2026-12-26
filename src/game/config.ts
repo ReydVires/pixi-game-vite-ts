@@ -112,6 +112,8 @@ export const SHOT_FEEL = {
     criticalMs: 900,
     /** Rifle: how long the streak hangs, and the length of the dashes it breaks into. */
     trail: { ms: 420, dash: 32 },
+    /** Shotgun: a short slide back, still standing. */
+    pushBack: { distance: 32, ms: 160 },
     /** Golden gun. `floor` spreads the coins around the ground line. */
     coins: {
         count: 26,
@@ -125,11 +127,11 @@ export const SHOT_FEEL = {
         spinRate: 0.018,
     },
     /**
-     * Shotgun: the flight back and the bounce after it. `angle` is how far the
+     * Headshot: the flight back and the bounce after it. `angle` is how far the
      * body turns, on top of the lean it is drawn with. `middle` and `lying` are
      * the height of the body's middle when standing and when down.
      */
-    throwBack: {
+    knockDown: {
         distance: 150,
         height: 130,
         airMs: 460,
@@ -179,7 +181,7 @@ export const DUEL: DuelRules = {
     opponentMinMs: 450,
     opponentMaxMs: 650,
     // The perfect rule: win, with a reaction at or under this.
-    perfectMs: 300,
+    perfectMs: 240,
     // The result ignores input this long, so a late shot can't skip it.
     restartLockMs: 600,
     // Early shots forgiven. Weapons can add to this.
@@ -220,6 +222,7 @@ export const DIFFICULTY: Omit<DifficultyRules, 'stages'> & { readonly stages: re
             fakesMax: 1,
             yieldChance: 0,
             readMs: 0,
+            perfectBonusMs: 0,
             hint: 'Beware of fakes. Shoot\nonly when it turns red.',
         },
         {
@@ -228,9 +231,10 @@ export const DIFFICULTY: Omit<DifficultyRules, 'stages'> & { readonly stages: re
             fakesMax: 1,
             yieldChance: 0.25,
             readMs: 120,
+            perfectBonusMs: 60,
             hint: 'Hands up, or a badge?\nThen hold your fire.',
         },
-        { fromLevel: 7, fakesMin: 0, fakesMax: 2, yieldChance: 0.25, readMs: 120 },
+        { fromLevel: 7, fakesMin: 0, fakesMax: 2, yieldChance: 0.25, readMs: 120, perfectBonusMs: 60 },
     ],
 };
 
@@ -375,8 +379,8 @@ export interface ShotVoice {
     readonly rate: number;
     /** Screen shake multiplier. */
     readonly kick: number;
-    /** What sets it apart: a streak in the air, a body thrown back, or a burst of coins. */
-    readonly special?: 'trail' | 'throw' | 'coins';
+    /** What sets it apart: a streak in the air, a push that shoves the target back, or a burst of coins. */
+    readonly special?: 'trail' | 'push' | 'coins';
 }
 
 /** A weapon the player can carry: its rules, plus how it looks and sounds. */
@@ -427,7 +431,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 1,
         sheet: 'gunslingerShotgun',
         muzzle: { x: 19, y: 35 },
-        voice: { rate: 0.75, kick: 1.7, special: 'throw' },
+        voice: { rate: 0.75, kick: 1.7, special: 'push' },
     },
     {
         id: 'golden',

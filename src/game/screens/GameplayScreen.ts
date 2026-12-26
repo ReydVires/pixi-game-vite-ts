@@ -2,8 +2,8 @@ import { Container } from 'pixi.js';
 import type { Graphics, Sprite, Text } from 'pixi.js';
 import { SFX } from '../audio/sfx';
 import { CriticalShot } from '../components/CriticalShot';
+import { KnockBack } from '../components/KnockBack';
 import { ShotEffects } from '../components/ShotEffects';
-import { ThrowBack } from '../components/ThrowBack';
 import { TownDrift } from '../components/TownDrift';
 import {
     ASSETS,
@@ -58,7 +58,7 @@ export class GameplayScreen implements Screen {
     private player: Gunfighter;
     private opponent: Gunfighter;
     private effects: ShotEffects;
-    private throwBack: ThrowBack;
+    private knockBack: KnockBack;
     private critical: CriticalShot;
     /** Every text and button, hidden while a perfect shot has the screen. */
     private hud: Container;
@@ -91,7 +91,7 @@ export class GameplayScreen implements Screen {
         world.addChild(this.backdrop, this.drift.view, this.haze, this.critical.cover, scene);
         this.effects = new ShotEffects(scene, context);
         scene.addChild(this.critical.mark);
-        this.throwBack = new ThrowBack(this.opponent, { onLand: (at) => this.effects.land(at) });
+        this.knockBack = new KnockBack(this.opponent, { onLand: (at) => this.effects.land(at) });
 
         this.hud = new Container();
         ui.addChild(this.hud, this.critical.title);
@@ -144,7 +144,7 @@ export class GameplayScreen implements Screen {
         // The wind blows on through every phase, so it never hints at the signal.
         const live = this.effects.step(dt);
         this.drift.update(live);
-        this.throwBack.update(live);
+        this.knockBack.update(live);
         // The black lasts exactly as long as the freeze it covers.
         if (this.effects.frozen) this.critical.update(dt);
         else this.critical.end();
@@ -269,7 +269,7 @@ export class GameplayScreen implements Screen {
                 // A weapon just unlocked is drawn from here on, not halfway through the winning shot.
                 this.equip();
                 this.effects.clear();
-                this.throwBack.reset();
+                this.knockBack.reset();
                 this.player.setPose('idle');
                 this.opponent.setSheet(STRANGER);
                 this.opponent.setPose('idle');
@@ -343,7 +343,7 @@ export class GameplayScreen implements Screen {
         }
     }
 
-    /** `critical` is a headshot: the screen goes black and marks it before anything moves on. */
+    /** `critical` is a headshot: the screen goes black and marks it, then the target is knocked down. */
     private shoot(
         shooter: Gunfighter,
         target: Gunfighter,
@@ -364,9 +364,12 @@ export class GameplayScreen implements Screen {
         target.setPose(target.pose === 'yield' ? 'shot' : 'hit');
         const head = { x: target.x + target.hitHead.x, y: target.y + target.hitHead.y };
         this.effects.hit(critical ? head : chest, muzzle, voice, critical ? SHOT_FEEL.criticalMs : undefined);
-        if (voice?.special === 'throw') this.throwBack.start(edge);
-        if (!critical) return;
+        if (!critical) {
+            if (voice?.special === 'push') this.knockBack.push();
+            return;
+        }
 
+        this.knockBack.knockDown(edge);
         this.critical.start(head);
         this.audio.play(SFX.headshot);
     }

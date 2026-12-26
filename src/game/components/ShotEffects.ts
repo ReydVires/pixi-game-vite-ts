@@ -117,7 +117,7 @@ export class ShotEffects {
 
     /** A body hits the ground at `at`: dust and a thud. */
     land(at: PointData): void {
-        this.sparks.emit({ ...SHOT_FEEL.throwBack.dust, ...pointOf(at), color: SHOT_COLORS.dust });
+        this.sparks.emit({ ...SHOT_FEEL.knockDown.dust, ...pointOf(at), color: SHOT_COLORS.dust });
         this.shake.start(SHOT_FEEL.fireShake);
         this.context.audio.play(SFX.bodyFall);
     }

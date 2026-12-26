@@ -201,10 +201,11 @@ Pass every frame through `const gameDt = effects.step(dt)` and simulate with `ga
 it is 0 during the freeze on a hit. The container given to it is shaken, so it must rest
 at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `config.ts`.
 
-- `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `throw`
-  (shotgun, `ThrowBack`) or `coins` (golden gun, `Coins`).
+- `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
+  (shotgun, `KnockBack`) or `coins` (golden gun, `Coins`).
 - A perfect win is a headshot: `CriticalShot` blacks out the town for `criticalMs` with everything
-  frozen, and the screen hides `hud` and ignores input until it ends.
+  frozen, and the screen hides `hud` and ignores input until it ends. Then `KnockBack` throws the
+  opponent down, whatever the weapon.
 
 ## Conventions
 

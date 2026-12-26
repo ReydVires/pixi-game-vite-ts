@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import type { Sprite, Text } from 'pixi.js';
+import type { Graphics, Sprite, Text } from 'pixi.js';
 import { SFX } from '../audio/sfx';
 import { ShotEffects } from '../components/ShotEffects';
 import {
@@ -14,7 +14,7 @@ import {
     WEAPONS,
 } from '../config';
 import type { ShotVoice, Weapon } from '../config';
-import { createTextureBackground } from '../core/display/Background';
+import { createColorBackground, createTextureBackground } from '../core/display/Background';
 import { createLabel } from '../core/display/Label';
 import type { Unsubscribe } from '../core/responsive/layout';
 import type { Screen, ScreenContext } from '../core/screens/Screen';
@@ -39,6 +39,7 @@ export class GameplayScreen implements Screen {
     private rules: DuelRules = this.nextRules();
     private audio: ScreenContext['audio'];
     private backdrop: Sprite;
+    private haze: Graphics;
     private player: Gunfighter;
     private opponent: Gunfighter;
     private effects: ShotEffects;
@@ -55,6 +56,8 @@ export class GameplayScreen implements Screen {
         this.audio = audio;
 
         this.backdrop = createTextureBackground(assets.texture(ASSETS.town), responsive, 1, PIXEL);
+        this.haze = createColorBackground(DUEL_COLORS.haze, responsive);
+        this.haze.alpha = DUEL_VIEW.pickerHaze;
         this.player = new Gunfighter(assets, { ...this.weapon, facing: 1 });
         this.player.position.set(DUEL_VIEW.playerX, DUEL_VIEW.groundY);
         this.opponent = new Gunfighter(assets, { sheet: 'outlaw', facing: -1 });
@@ -63,7 +66,7 @@ export class GameplayScreen implements Screen {
         // Shots shake the scene; the backdrop stays outside it so its edges never show.
         const scene = new Container();
         scene.addChild(this.player, this.opponent);
-        world.addChild(this.backdrop, scene);
+        world.addChild(this.backdrop, this.haze, scene);
         this.effects = new ShotEffects(scene, context);
 
         // Kept in the plain sky, above the sun and the shop signs.
@@ -136,6 +139,8 @@ export class GameplayScreen implements Screen {
 
         this.setProgress(next);
         this.equip();
+        // Puts the focus on the weapon; `show()` lifts it when the round starts.
+        this.haze.visible = true;
         // Hold the new weapon up, unless the last duel left him in a pose that shows it.
         if (this.player.pose === 'idle') this.player.setPose('draw');
     }
@@ -172,6 +177,8 @@ export class GameplayScreen implements Screen {
     private show(): void {
         // The whole town changes on the signal, so it reads without reading.
         this.backdrop.tint = this.state.phase === 'draw' ? DUEL_COLORS.signalTint : 0xffffff;
+        // The duel itself always plays in the full-color town.
+        this.haze.visible = false;
 
         this.picker.visible = this.state.phase === 'ready' || this.state.phase === 'over';
         this.banner.text = '';

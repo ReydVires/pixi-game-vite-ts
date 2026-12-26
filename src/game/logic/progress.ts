@@ -36,10 +36,12 @@ export interface DuelStage {
     readonly fakesMax: number;
     readonly yieldChance: number;
     /**
-     * Added to both the opponent's shot time and the perfect limit, because
-     * deciding whether to shoot takes longer than reacting.
+     * Added to the opponent's shot time, because deciding whether to shoot
+     * takes longer than reacting.
      */
     readonly readMs: number;
+    /** Added to the perfect limit. Less than `readMs`, so a perfect round stays rare. */
+    readonly perfectBonusMs: number;
 }
 
 export interface Progress {
@@ -79,7 +81,7 @@ export function rulesFor(
         ...base,
         opponentMinMs: faster(base.opponentMinMs, difficulty.floorMinMs) + readMs + weapon.opponentDelayMs,
         opponentMaxMs: faster(base.opponentMaxMs, difficulty.floorMaxMs) + readMs + weapon.opponentDelayMs,
-        perfectMs: base.perfectMs + readMs + weapon.perfectBonusMs,
+        perfectMs: base.perfectMs + (stage?.perfectBonusMs ?? 0) + weapon.perfectBonusMs,
         spareShots: base.spareShots + weapon.spareShots,
         fakesMin: stage?.fakesMin ?? base.fakesMin,
         fakesMax: stage?.fakesMax ?? base.fakesMax,

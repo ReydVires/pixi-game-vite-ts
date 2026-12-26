@@ -1,6 +1,6 @@
 ---
 name: assets-and-fonts
-description: Add or load textures, images and web fonts in this PixiJS template — register in config.ts ASSETS/FONTS, preload in PreloaderScreen with progress, sync access via assets.texture(), font-before-text rule, and removing the example logo. Use when adding sprites, images, fonts, preloading, or fixing text that renders in a fallback font.
+description: Add or load textures, images and web fonts in this PixiJS template — register in config.ts ASSETS/FONTS, preload in PreloaderScreen with progress, sync access via assets.texture(), and the font-before-text rule. Use when adding sprites, images, fonts, preloading, or fixing text that renders in a fallback font.
 ---
 
 # Assets & fonts
@@ -16,11 +16,7 @@ export const ASSETS = {
 } as const;
 ```
 
-3. Preload in `PreloaderScreen.init()` before `screens.start(SCREENS.Gameplay)`:
-
-```ts
-await assets.load(ASSETS.sprite, (progress) => bar.setProgress(progress));
-```
+3. `PreloaderScreen` loads every `ASSETS` entry before Gameplay starts, so there is nothing to add there.
 
 4. Sync access later in any screen:
 
@@ -47,11 +43,6 @@ world.addChild(sprite);
 Everything under `public/` ships in the build. Prefer `Graphics` drawing and SVG over
 bitmaps and reuse one texture; the bundled `press-start-2p.woff2` is ~12 KB and `logo.svg`
 ~5 KB.
-
-## Removing the example logo
-
-When real art exists, delete the `logo` entry from `ASSETS`, the `await assets.load(ASSETS.logo, …)`
-line in `PreloaderScreen`, and `public/assets/logo.svg`.
 
 ## Related skills
 

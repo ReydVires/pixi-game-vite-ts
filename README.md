@@ -157,7 +157,7 @@ The `ScreenContext` passed to `init()` is your toolbox:
 | ------------- | --------------------------------------------------------------------- |
 | `world`       | Container for gameplay/backdrops (may extend past the design area)    |
 | `ui`          | Container for HUD/menus, drawn above `world`                          |
-| `assets`      | Load assets with progress: `await assets.load(ASSETS.logo)`, `await assets.loadFont(FONTS.display)` |
+| `assets`      | Load assets with progress: `await assets.load(ASSETS.gunslinger)`, `await assets.loadFont(FONTS.display)` |
 | `input`       | Pointer events scoped to this screen: `input.once(...)` / `input.on(...)` |
 | `keyboard`    | Keyboard scoped to this screen: `keyboard.isDown('ArrowLeft')`, `keyboard.onKeyDown('Escape', cb)` |
 | `screens`     | Navigate: `screens.start(SCREENS.Gameplay)`                           |
@@ -224,7 +224,7 @@ import { createImage } from '../core/display/Image';
 import { Spin } from '../components/Spin';
 
 const logo = new Entity();
-logo.addChild(createImage(assets.texture(ASSETS.logo)));
+logo.addChild(createImage(assets.texture(ASSETS.gunslinger)));
 logo.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y);
 logo.addComponent(new Spin(logo, { speed: 45 })); // rotates the entity every frame
 
@@ -300,7 +300,7 @@ Copy-paste starting points. All snippets assume you're inside a screen's `init(c
 ```ts
 import { createImage } from '../core/display/Image';
 
-const sprite = createImage(assets.texture(ASSETS.logo), {
+const sprite = createImage(assets.texture(ASSETS.gunslinger), {
     x: SCREEN_CENTER.x,
     y: SCREEN_CENTER.y,   // anchor defaults to 0.5 (centered)
 });
@@ -493,11 +493,11 @@ reference them through the asset registry in `src/game/config.ts` and load them 
 // config.ts
 export const ASSETS = {
     background: { alias: 'background', src: 'assets/bg.png' },
-    logo: { alias: 'logo', src: 'assets/logo.png' },
+    gunslinger: { alias: 'gunslinger', src: 'assets/gunslinger.png' },
 };
 
 // in a screen
-const texture = await context.assets.load(ASSETS.logo, (progress) => bar.setProgress(progress));
+const texture = await context.assets.load(ASSETS.gunslinger, (progress) => bar.setProgress(progress));
 ```
 
 Web fonts work the same way through the `FONTS` registry — see **[Add a web font](#add-a-web-font)**.

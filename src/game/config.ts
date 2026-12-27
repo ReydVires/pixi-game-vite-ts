@@ -103,6 +103,20 @@ export const AUDIO_SETTINGS = {
     storageKey: 'game-shooter:audio',
 } as const;
 
+/**
+ * The sound under a duel. TUNE ME. Times in ms, levels 0..1. The build-up runs
+ * only on the time waited so far, never on when the signal is due.
+ */
+export const SUSPENSE = {
+    wind: { level: 0.6, fadeMs: 1500 },
+    /** The drone swells over the longest plain wait. */
+    dread: { level: 1, fadeMs: 4000 },
+    /** It starts once the gun is ready, then speeds up from the first gap to the last over `rampMs`. */
+    heartbeat: { firstMs: 900, gapMs: [950, 520], rampMs: 5000, volume: 0.9 },
+    /** How fast it all falls silent on the signal, so the click stands alone. */
+    cutMs: 40,
+} as const;
+
 /** Colors of a shot, by role. */
 export const SHOT_COLORS = {
     muzzleCore: COLORS.white,

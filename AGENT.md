@@ -58,6 +58,7 @@ src/game/
 ├── components/            Reusable components
 │   ├── ShotEffects.ts     A whole revolver shot: fire(), hit(), step(dt) — start here
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
+│   ├── Suspense.ts        Wind, drone and heartbeat under a duel
 │   └── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
 ├── display/               Game-specific display objects (Gunfighter, WeaponPicker, LanguageSwitch, StatsButton, StatsDialog)
 ├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts, stats.ts)
@@ -176,6 +177,10 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
 - `TownDrift` blows tumbleweeds, paper and dust through the street, tuned by `DRIFT` and
   `DRIFT_DUST` in `config.ts`. It stays silent, behind the duelists and unaware of the round:
   anything that reacted to the round would act as a fake-out or give the signal away.
+- `Suspense` is the sound under a duel, tuned by `SUSPENSE` in `config.ts`: wind between rounds, a drone and
+  heartbeat that build while waiting, silence on the signal. It runs only on the time waited so far and must never
+  learn when the signal is due. `SFX.ready` (the gun being readied) always plays as the wait
+  starts. `SFX.click` marks every real signal and only that, so fake-outs must not use it.
 - `src/game/display/Gunfighter.ts` draws both duelists; `DUEL_COLORS` and `DUEL_VIEW` in
   `config.ts` hold the signal tint, text colors and placement.
 

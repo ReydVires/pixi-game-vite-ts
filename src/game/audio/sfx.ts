@@ -1,5 +1,5 @@
-import type { AudioManager, SoundRecipe } from '../core/audio/AudioManager';
-import { noise, tone } from '../core/audio/synth';
+import type { AudioManager, LoopRecipe, SoundRecipe } from '../core/audio/AudioManager';
+import { drone, noise, tone, wind } from '../core/audio/synth';
 
 /**
  * Every sound the game makes, by name. Screens call `audio.play(SFX.gunshot)`
@@ -20,6 +20,9 @@ export const SFX = {
     slam: 'slam',
     gunDrop: 'gunDrop',
     badge: 'badge',
+    ready: 'ready',
+    click: 'click',
+    heartbeat: 'heartbeat',
 } as const;
 
 export type SfxName = (typeof SFX)[keyof typeof SFX];
@@ -131,9 +134,54 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
         tone(ctx, out, { wave: 'triangle', freq: 1319, ms: 160, gain: 0.16 * volume, rate });
         tone(ctx, out, { wave: 'triangle', freq: 1976, ms: 420, gain: 0.16 * volume, rate, delay: 70 });
     },
+
+    /** Getting ready: the cylinder ticks round, slowing down, then the hammer is pulled back. */
+    [SFX.ready]: (ctx, out, { volume, rate }) => {
+        for (let i = 0; i < 6; i++) {
+            const delay = i * 45 + i * i * 5;
+            noise(ctx, out, { ms: 18, cutoff: 5000, cutoffTo: 2000, gain: 0.32 * volume, rate, delay });
+            tone(ctx, out, { wave: 'triangle', freq: 1500, freqTo: 1100, ms: 22, attack: 0.001, gain: 0.2 * volume, rate, delay });
+        }
+        for (const [delay, freq, level] of [[520, 900, 0.8], [600, 620, 1]]) {
+            noise(ctx, out, { ms: 45, cutoff: 3800, cutoffTo: 900, gain: 0.5 * level * volume, rate, delay });
+            tone(ctx, out, { wave: 'square', freq, freqTo: freq * 0.6, ms: 45, attack: 0.001, gain: 0.16 * level * volume, rate, delay });
+        }
+    },
+
+    /** The signal: one hard, bright click, at once. Nothing else may sound like it. */
+    [SFX.click]: (ctx, out, { volume, rate }) => {
+        noise(ctx, out, { ms: 35, cutoff: 11000, cutoffTo: 3500, gain: 0.8 * volume, rate });
+        tone(ctx, out, { wave: 'square', freq: 3000, freqTo: 1900, ms: 40, attack: 0.001, gain: 0.34 * volume, rate });
+        tone(ctx, out, { wave: 'triangle', freq: 4200, ms: 110, attack: 0.001, gain: 0.12 * volume, rate });
+    },
+
+    /** One heartbeat, lub-dub. The upper thump is there for phone speakers, which can't play the low one. */
+    [SFX.heartbeat]: (ctx, out, { volume, rate }) => {
+        for (const [delay, level] of [[0, 1], [170, 0.7]]) {
+            tone(ctx, out, { wave: 'sine', freq: 95, freqTo: 45, ms: 170, attack: 0.004, gain: 0.5 * level * volume, rate, delay });
+            tone(ctx, out, { wave: 'triangle', freq: 420, freqTo: 180, ms: 110, attack: 0.003, gain: 0.26 * level * volume, rate, delay });
+            noise(ctx, out, { ms: 80, cutoff: 900, cutoffTo: 250, gain: 0.3 * level * volume, rate, delay });
+        }
+    },
+};
+
+/** Sounds that go on until told otherwise. Fade them with `audio.setLoop(LOOPS.wind, level, ms)`. */
+export const LOOPS = {
+    wind: 'wind',
+    dread: 'dread',
+} as const;
+
+export type LoopName = (typeof LOOPS)[keyof typeof LOOPS];
+
+export const LOOP_RECIPES: Record<LoopName, LoopRecipe> = {
+    /** The empty street. */
+    [LOOPS.wind]: (ctx, out) => wind(ctx, out, { freq: 520, bend: 220, gain: 0.35 }),
+    /** Two low notes a semitone apart, throbbing against each other. */
+    [LOOPS.dread]: (ctx, out) => drone(ctx, out, { freqs: [110, 116.5], cutoff: 480, gain: 0.12 }),
 };
 
 /** Hand the whole bank to the audio manager, once, at startup. */
 export function registerSfx(audio: AudioManager): void {
     audio.registerAll(SFX_RECIPES);
+    for (const [name, recipe] of Object.entries(LOOP_RECIPES)) audio.registerLoop(name, recipe);
 }

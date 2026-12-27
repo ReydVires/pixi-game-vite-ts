@@ -1,7 +1,8 @@
 /**
- * The two ingredients every synthesised sound is built from.
+ * The ingredients every synthesised sound is built from: `tone` and `noise` for
+ * sounds that end, `drone` and `wind` for loops (`AudioManager.setLoop`).
  *
- * Both schedule their whole envelope up front and let Web Audio run it, so
+ * The first two schedule their whole envelope up front and let Web Audio run it, so
  * nothing here has to be ticked per frame or cleaned up by hand: create the
  * nodes, start them, forget them. Everything is measured in the context's own
  * clock, which means a burst is placed exactly relative to whatever is already
@@ -137,4 +138,83 @@ function noiseBuffer(ctx: AudioContext): AudioBuffer {
 
     noiseCache.set(ctx, buffer);
     return buffer;
+}
+
+/** A held, uneasy chord. */
+export interface DroneOptions {
+    /** Notes, in Hz. Two close together throb against each other. */
+    freqs: readonly number[];
+    /** Low-pass cutoff, in Hz: lower is darker. */
+    cutoff: number;
+    /** Level of each note, 0..1. */
+    gain: number;
+}
+
+/** Start an endless drone. Its level is whatever `out` is faded to. */
+export function drone(ctx: AudioContext, out: AudioNode, { freqs, cutoff, gain }: DroneOptions): void {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff;
+
+    const level = ctx.createGain();
+    level.gain.value = gain;
+    filter.connect(level);
+    level.connect(out);
+
+    for (const freq of freqs) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        osc.connect(filter);
+        osc.start();
+    }
+}
+
+/** Wind that rises and falls by itself. */
+export interface WindOptions {
+    /** Middle pitch of the howl, in Hz, and how far gusts bend it either way. */
+    freq: number;
+    bend: number;
+    /** Average level, 0..1. */
+    gain: number;
+}
+
+/** Gust speeds, in Hz. They never line up, so the wind has no audible pattern. */
+const GUST_PITCH_HZ = 0.13;
+const GUST_LEVEL_HZ = 0.21;
+
+/** Start an endless wind. Its level is whatever `out` is faded to. */
+export function wind(ctx: AudioContext, out: AudioNode, { freq, bend, gain }: WindOptions): void {
+    const source = ctx.createBufferSource();
+    source.buffer = noiseBuffer(ctx);
+    source.loop = true;
+    // Slowed down, so the repeat of the one-second buffer is too long to notice.
+    source.playbackRate.value = 0.25;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.5;
+    filter.frequency.value = freq;
+
+    const level = ctx.createGain();
+    level.gain.value = gain;
+
+    sway(ctx, filter.frequency, GUST_PITCH_HZ, bend);
+    sway(ctx, level.gain, GUST_LEVEL_HZ, gain * 0.5);
+
+    source.connect(filter);
+    filter.connect(level);
+    level.connect(out);
+    source.start();
+}
+
+/** Swing a parameter slowly around its value, `depth` either way. */
+function sway(ctx: AudioContext, param: AudioParam, hz: number, depth: number): void {
+    const osc = ctx.createOscillator();
+    osc.frequency.value = hz;
+    const amount = ctx.createGain();
+    amount.gain.value = depth;
+    osc.connect(amount);
+    amount.connect(param);
+    osc.start();
 }

@@ -7,7 +7,8 @@ description: Add sound effects and music to this PixiJS template game — the Au
 
 `context.audio` (`core/audio/AudioManager.ts`) already handles unlocking, volume, mute and
 teardown. Add a sound by naming it in `SFX` and writing its recipe in `src/game/audio/sfx.ts`,
-then `audio.play(SFX.name)`. There are no audio files. Choose deliberately:
+then `audio.play(SFX.name)`. For a sound that never ends (wind, a drone), add it to `LOOPS` there
+and fade it with `audio.setLoop(LOOPS.name, level, fadeMs)`. There are no audio files. Choose deliberately:
 
 - **WebAudio synth** (default recommendation): oscillator/noise blips for hit/wall/score —
   ~30 lines, no asset files.
@@ -18,6 +19,8 @@ then `audio.play(SFX.name)`. There are no audio files. Choose deliberately:
 
 - Never create a second `AudioContext`; use `context.audio`.
 - Sounds played before the first tap or keypress are dropped, by browser policy.
+- `setLoop()` is remembered instead: a loop asked for early, or while muted, is heard once sound is allowed.
+  All sound pauses while the page is hidden.
 - Levels: `AUDIO_SETTINGS` in `config.ts`. Mute: `audio.toggleMuted()`, remembered across reloads.
 
 ## Related skills

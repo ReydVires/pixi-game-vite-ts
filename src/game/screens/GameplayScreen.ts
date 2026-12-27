@@ -330,7 +330,7 @@ export class GameplayScreen implements Screen {
 
     private showResult({ outcome, reactionMs, opponentMs, perfectMs, intent, fooled }: DuelResult): void {
         // Read before the win is counted: it belongs to the round just played.
-        const { voice } = this.weapon;
+        const { voice, critical: canCritical } = this.weapon;
         const fallen = this.progress.streak > 0 ? '\nBack to level 1' : '';
         const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS);
         this.setProgress(progress);
@@ -341,7 +341,7 @@ export class GameplayScreen implements Screen {
         switch (outcome) {
             case 'perfect':
             case 'win':
-                this.shoot(this.player, this.opponent, true, voice, outcome === 'perfect');
+                this.shoot(this.player, this.opponent, true, voice, outcome === 'perfect' && canCritical);
                 if (outcome === 'perfect') this.setText('PERFECT!', times, again, DUEL_COLORS.signal);
                 else this.setText('YOU WIN', `${times}\nPerfect: ${perfectMs} ms or less`, again);
                 break;

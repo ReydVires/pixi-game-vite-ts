@@ -425,6 +425,8 @@ export interface Weapon extends WeaponRules {
     /** Its muzzle on that sheet, measured like `FRAME.muzzle`. */
     readonly muzzle: { readonly x: number; readonly y: number };
     readonly voice: ShotVoice;
+    /** Whether a perfect shot plays the headshot critical finish. */
+    readonly critical: boolean;
 }
 
 /**
@@ -443,6 +445,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslinger',
         muzzle: FRAME.muzzle,
         voice: { rate: 1, kick: 1 },
+        critical: true,
     },
     {
         id: 'rifle',
@@ -454,6 +457,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerRifle',
         muzzle: { x: 25, y: 51 },
         voice: { rate: 1.2, kick: 1.2, special: 'trail' },
+        critical: false,
     },
     {
         id: 'shotgun',
@@ -465,6 +469,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerShotgun',
         muzzle: { x: 19, y: 35 },
         voice: { rate: 0.75, kick: 1.7, special: 'push' },
+        critical: false,
     },
     {
         id: 'golden',
@@ -476,6 +481,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerGolden',
         muzzle: { x: 27, y: 60 },
         voice: { rate: 1.08, kick: 1.3, special: 'coins' },
+        critical: true,
     },
 ];
 

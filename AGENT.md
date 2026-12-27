@@ -197,9 +197,10 @@ at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `con
   motion, then come the sparks, shockwave and clang. Tuned by `SHOT_FEEL.clash`.
 - `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
   (shotgun, `KnockBack`) or `coins` (golden gun, `Coins`).
-- A perfect win is a headshot: `CriticalShot` blacks out the town for `criticalMs` with everything
-  frozen, and the screen hides `hud` and ignores input until it ends. Then `KnockBack` throws the
-  opponent down, whatever the weapon.
+- A perfect win with a critical-capable weapon (`Weapon.critical` — revolver and golden gun) is a
+  headshot: `CriticalShot` blacks out the town for `criticalMs` with everything frozen, and the
+  screen hides `hud` and ignores input until it ends. Then `KnockBack` throws the opponent down.
+  Rifle and shotgun still score `'perfect'`, but play the normal hit and freeze.
 
 ## Conventions
 

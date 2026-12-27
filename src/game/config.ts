@@ -216,8 +216,11 @@ export interface FakeOutLook {
 /** Every fake-out. Each is equally likely; list one twice to see it more. */
 export const FAKE_OUTS: readonly FakeOutLook[] = [
     { id: 'feint', feint: true, sound: 'rustle' },
-    { id: 'drink', word: { en: 'DRINK!', id: 'TEBAK!' } },
-    { id: 'drat', word: { en: 'DRAT!', id: 'TOMBAK!' } },
+    { id: 'heads-up', word: { en: 'HEADS UP!', id: 'AWAS!' } },
+    { id: 'hold-up', word: { en: 'HOLD UP!', id: 'TUNGGU!' } },
+    { id: 'watch-out', word: { en: 'WATCH OUT!', id: 'HATI-HATI!' } },
+    { id: 'ruckus', word: { en: 'RUCKUS!', id: 'RIBUT!' } },
+    { id: 'duck', word: { en: 'DUCK!', id: 'TURUN!' } },
     { id: 'crow', caption: { en: 'CAW! CAW!', id: 'KAOK! KAOK!' }, sound: 'crow' },
     { id: 'bell', caption: { en: 'DONG!', id: 'TENG!' }, sound: 'bell' },
     { id: 'slam', caption: { en: 'SLAM!', id: 'BRAK!' }, sound: 'slam' },

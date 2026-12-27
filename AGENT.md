@@ -208,7 +208,8 @@ else the browser's language, else English. The `EN ID` switch or `L` changes it 
   which can repeat it when the language changes. Text that belongs to a `config.ts` entry (weapon names,
   fake-out words, stage hints) is `Localized` there. A missing translation is a type error.
 - Nothing wraps, so keep to the line lengths noted in `texts.ts`.
-- Fake-out words must look like that language's signal: `DRAW!` / `DRAT!`, `TEMBAK!` / `TOMBAK!`.
+- Fake-out words must remain short, localized warnings or noises: English `HEADS UP!` / Indonesian `AWAS!`,
+  or `WATCH OUT!` / `HATI-HATI!`. They must not accidentally include the real `DRAW!` / `TEMBAK!` signal.
 - To add a language, extend `LANGUAGES` and fill in what the type-check reports. Check first that the bundled font has
   its letters, and widen `LANGUAGE_VIEW.tap`.
 

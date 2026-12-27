@@ -60,7 +60,7 @@ src/game/
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
 │   ├── Suspense.ts        Wind, drone and heartbeat under a duel
 │   └── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
-├── display/               Game-specific display objects (Gunfighter, WeaponPicker, LanguageSwitch, StatsButton, StatsDialog)
+├── display/               Game-specific display objects (Gunfighter, Scoreboard, WeaponPicker, PromptButton, LanguageSwitch, StatsButton, StatsDialog)
 ├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts, stats.ts)
 ├── store.ts               Saved progress, statistics and language (localStorage), checked on load
 ├── texts.ts               Every sentence on screen, in every language
@@ -173,6 +173,9 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   lawman can't be told apart early.
 - To add a weapon, add a `WEAPONS` entry in `config.ts` and a gunslinger sheet holding it.
   Each sheet has its own `shoot` pose, so set `muzzle` to match it.
+- **Weapon rewards:** between rounds `NextWeaponPoster` shows the next weapon and its progress. A win that
+  earns one swaps the poster for `NewWeaponCard`, which spells out the ability. Both, the `Scoreboard` and the
+  `PromptButton` are placed by the `*_VIEW` constants in `config.ts`; all of them share `createBoard()`.
 - `DUEL_VIEW.pickerHaze` fades the town while the player swaps weapons; the duel plays in full color.
 - `TownDrift` blows tumbleweeds, paper and dust through the street, tuned by `DRIFT` and
   `DRIFT_DUST` in `config.ts`. It stays silent, behind the duelists and unaware of the round:

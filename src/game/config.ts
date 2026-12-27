@@ -533,11 +533,43 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
 
 /** Weapon picker layout, in design px. The tap areas are boxes centred on each arrow. */
 export const PICKER_VIEW = {
-    nameY: 902,
-    perkY: 938,
-    nextY: 968,
+    board: { y: 910, width: 744, height: 80 },
+    nameY: 894,
+    perkY: 930,
     arrowOffsetX: 288,
     arrowTap: { width: 160, height: 104 },
+} as const;
+
+/** Level, best and wins along the top edge, in design px. `nameY` and `valueY` are from its middle. */
+export const SCOREBOARD_VIEW = { y: 44, width: 744, height: 80, cellWidth: 240, nameY: -19, valueY: 16 } as const;
+
+/** The call to action along the bottom edge. Keep `blinkMs` above 170, or it flashes over 3 times a second. */
+export const PROMPT_VIEW = { y: 988, width: 744, height: 60, blinkMs: 600 } as const;
+
+/** Next weapon to earn, over the sun: it fits between the shop signs. Heights are from its middle. */
+export const POSTER_VIEW = {
+    y: 412,
+    width: 288,
+    height: 160,
+    captionY: -52,
+    nameY: -14,
+    barY: 20,
+    barWidth: 240,
+    barHeight: 20,
+    countY: 54,
+} as const;
+
+/** The card for a weapon just earned, below the result and above the buttons on the shop walls. */
+export const CARD_VIEW = {
+    y: 366,
+    width: 720,
+    height: 160,
+    captionY: -56,
+    nameY: -11,
+    abilityY: 44,
+    lineHeight: 28,
+    popFrom: 1.3,
+    popMs: 260,
 } as const;
 
 /** Statistics button and dialog, in design px. */

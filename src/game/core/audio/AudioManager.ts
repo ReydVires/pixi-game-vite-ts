@@ -18,6 +18,18 @@ export type ResolvedSoundOptions = Required<SoundOptions>;
  */
 export type SoundRecipe = (ctx: AudioContext, out: AudioNode, options: ResolvedSoundOptions) => void;
 
+/**
+ * A sound that never ends, such as wind: it builds its nodes, routes them into
+ * `out` and starts them. The manager fades `out` up and down.
+ */
+export type LoopRecipe = (ctx: AudioContext, out: AudioNode) => void;
+
+/** The level a loop should be at, and how long it takes to get there. */
+interface LoopTarget {
+    readonly level: number;
+    readonly fadeMs: number;
+}
+
 /** A sound file, shaped like the `ASSETS` / `FONTS` registries in `config.ts`. */
 export interface AudioDefinition {
     /** Key the sound gets registered and played under. */
@@ -60,6 +72,11 @@ export class AudioManager {
     private readonly recipes = new Map<string, SoundRecipe>();
     private readonly buffers = new Map<string, AudioBuffer>();
 
+    private readonly loopRecipes = new Map<string, LoopRecipe>();
+    private readonly loopTargets = new Map<string, LoopTarget>();
+    /** Loops already built, by name: the gain that fades each one. */
+    private readonly loopGains = new Map<string, GainNode>();
+
     private volumeValue: number = AUDIO_SETTINGS.masterVolume;
     private mutedValue: boolean = AUDIO_SETTINGS.muted;
     private unlockedValue = false;
@@ -75,11 +92,20 @@ export class AudioManager {
         void this.unlock();
     };
 
+    /** A loop would play on in a hidden tab, so the whole context sleeps with the page. */
+    private readonly handleVisibility = (): void => {
+        if (!this.ctx || !this.unlockedValue) return;
+        // A browser may refuse to wake it without a gesture; the next tap mends that.
+        const change = document.hidden ? this.ctx.suspend() : this.ctx.resume();
+        change.catch(() => undefined);
+    };
+
     constructor() {
         this.readSettings();
         for (const type of GESTURES) {
             window.addEventListener(type, this.handleGesture, { capture: true, passive: true });
         }
+        document.addEventListener('visibilitychange', this.handleVisibility);
     }
 
     // --- Settings ------------------------------------------------------------
@@ -139,7 +165,10 @@ export class AudioManager {
         const ctx = this.ensureContext();
         // Flagged before awaiting: the press that unlocked audio should be
         // allowed to play its own sound, not just the ones after it.
-        this.unlockedValue = true;
+        if (!this.unlockedValue) {
+            this.unlockedValue = true;
+            for (const name of this.loopTargets.keys()) this.applyLoop(name);
+        }
 
         if (ctx.state === 'running') return;
 
@@ -154,10 +183,13 @@ export class AudioManager {
     /** Close the context and release every listener. */
     destroy(): void {
         this.detachGestures();
+        document.removeEventListener('visibilitychange', this.handleVisibility);
         void this.ctx?.close();
         this.ctx = null;
         this.master = null;
         this.sfx = null;
+        this.loopGains.clear();
+        this.loopTargets.clear();
         this.unlockedValue = false;
     }
 
@@ -210,6 +242,27 @@ export class AudioManager {
             rate: options.rate ?? 1,
         });
         return true;
+    }
+
+    /** Register an endless sound under `name`. Chainable. */
+    registerLoop(name: string, recipe: LoopRecipe): this {
+        this.loopRecipes.set(name, recipe);
+        return this;
+    }
+
+    /**
+     * Fade a loop to `level` (0..1) over roughly `fadeMs`; `0` silences it.
+     *
+     * Unlike `play()`, this is remembered: a loop asked for before the first
+     * gesture, or while muted, is heard as soon as sound is allowed.
+     */
+    setLoop(name: string, level: number, fadeMs: number): void {
+        if (!this.loopRecipes.has(name)) {
+            console.warn(`[audio] no loop registered as "${name}"`);
+            return;
+        }
+        this.loopTargets.set(name, { level: clamp01(level), fadeMs });
+        if (this.unlockedValue) this.applyLoop(name);
     }
 
     /**
@@ -285,6 +338,28 @@ export class AudioManager {
         this.master = master;
         this.sfx = sfx;
         return ctx;
+    }
+
+    /** Send a loop toward its target level, building it the first time it is heard. */
+    private applyLoop(name: string): void {
+        const target = this.loopTargets.get(name);
+        const recipe = this.loopRecipes.get(name);
+        if (!target || !recipe) return;
+
+        const ctx = this.ensureContext();
+        if (!this.master) return;
+
+        let gain = this.loopGains.get(name);
+        if (!gain) {
+            if (target.level === 0) return;
+            gain = ctx.createGain();
+            gain.gain.value = 0;
+            gain.connect(this.master);
+            recipe(ctx, gain);
+            this.loopGains.set(name, gain);
+        }
+        // Starts from wherever the last fade got to. Three time constants is 95% there.
+        gain.gain.setTargetAtTime(target.level, ctx.currentTime, Math.max(target.fadeMs / 3000, 0.001));
     }
 
     /** Push volume/mute onto the master bus, ramped so it never clicks. */

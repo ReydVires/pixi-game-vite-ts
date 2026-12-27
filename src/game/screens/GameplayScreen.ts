@@ -4,6 +4,7 @@ import { SFX } from '../audio/sfx';
 import { CriticalShot } from '../components/CriticalShot';
 import { KnockBack } from '../components/KnockBack';
 import { ShotEffects } from '../components/ShotEffects';
+import { Suspense } from '../components/Suspense';
 import { TownDrift } from '../components/TownDrift';
 import {
     ASSETS,
@@ -79,6 +80,7 @@ export class GameplayScreen implements Screen {
     private responsive: ScreenContext['responsive'];
     private backdrop: Sprite;
     private drift: TownDrift;
+    private suspense: Suspense;
     private haze: Graphics;
     private player: Gunfighter;
     private opponent: Gunfighter;
@@ -104,6 +106,7 @@ export class GameplayScreen implements Screen {
         const { world, ui, assets, audio, input, keyboard, responsive } = context;
         this.audio = audio;
         this.responsive = responsive;
+        this.suspense = new Suspense(audio);
 
         this.backdrop = createTextureBackground(assets.texture(ASSETS.town), responsive, 1, PIXEL);
         this.drift = new TownDrift(context);
@@ -203,6 +206,7 @@ export class GameplayScreen implements Screen {
         // The wind blows on through every phase, so it never hints at the signal.
         const live = this.effects.step(dt);
         this.drift.update(live);
+        this.suspense.update(dt);
         this.knockBack.update(live);
         // The black lasts exactly as long as the freeze it covers.
         if (this.effects.frozen) this.critical.update(dt);
@@ -214,6 +218,7 @@ export class GameplayScreen implements Screen {
     destroy(): void {
         for (const unsubscribe of this.subscriptions) unsubscribe();
         this.subscriptions = [];
+        this.suspense.destroy();
     }
 
     private trigger(now: number): void {
@@ -370,10 +375,14 @@ export class GameplayScreen implements Screen {
 
         switch (this.state.phase) {
             case 'ready':
+                this.suspense.calm();
                 this.showProgress();
                 this.say(({ title, howTo, start }) => ({ headline: title, detail: howTo, prompt: start }));
                 break;
             case 'waiting':
+                this.suspense.build();
+                // Always right at the start of the wait, so it says nothing about the signal.
+                this.audio.play(this.weapon.voice.ready);
                 // Re-equipping keeps the player's currently selected weapon for the next round.
                 this.equip();
                 this.effects.clear();
@@ -388,6 +397,9 @@ export class GameplayScreen implements Screen {
                 }
                 break;
             case 'draw':
+                // Every real signal clicks, whatever the opponent does; no fake-out ever does.
+                this.suspense.cut();
+                this.audio.play(SFX.click);
                 this.player.setPose('draw');
                 if (this.state.round.intent === 'shoot') this.opponent.setPose('draw');
                 else this.showYield(this.state.round.intent);
@@ -397,6 +409,7 @@ export class GameplayScreen implements Screen {
                 this.showClash(this.state);
                 break;
             case 'over':
+                this.suspense.calm();
                 this.showResult(this.state.result);
                 break;
         }

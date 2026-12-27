@@ -1,10 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import type { PointData } from 'pixi.js';
 import { PIXEL, SHOT_COLORS, SHOT_FEEL } from '../config';
+import { snapPixel } from '../core/display/pixel';
 import type { Component } from '../core/entities/Component';
 import { Easing } from '../core/tween';
-
-const snap = (value: number): number => Math.round(value / PIXEL) * PIXEL;
 
 /** Two bullets that fly at each other and meet halfway, and the shockwave they leave. */
 export class BulletClash implements Component {
@@ -90,7 +89,7 @@ export class BulletClash implements Component {
     private fly(progress: number): void {
         this.bullets.forEach((bullet, i) => {
             const { x, y } = this.from[i];
-            bullet.position.set(snap(x + (this.middle.x - x) * progress), snap(y + (this.middle.y - y) * progress));
+            bullet.position.set(snapPixel(x + (this.middle.x - x) * progress), snapPixel(y + (this.middle.y - y) * progress));
         });
     }
 
@@ -106,7 +105,7 @@ export class BulletClash implements Component {
             const angle = (i / blocks) * Math.PI * 2;
             const x = this.middle.x + Math.cos(angle) * reach;
             const y = this.middle.y + Math.sin(angle) * reach;
-            this.wave.rect(snap(x - side / 2), snap(y - side / 2), side, side);
+            this.wave.rect(snapPixel(x - side / 2), snapPixel(y - side / 2), side, side);
         }
         this.wave.fill({ color: SHOT_COLORS.muzzleCore, alpha: 1 - progress });
     }

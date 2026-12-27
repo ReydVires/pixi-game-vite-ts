@@ -21,9 +21,9 @@ export interface ShakeOptions {
  * left, which makes it read as one hit rather than a wobble.
  *
  * ```ts
- * const scene = new Entity();
- * const shake = scene.addComponent(new Shake(scene));
+ * const shake = new Shake(scene);
  * shake.start({ amplitude: 12, ms: 250 });
+ * // in update(dt): shake.update(dt);
  * ```
  */
 export class Shake implements Component {

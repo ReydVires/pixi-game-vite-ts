@@ -1,14 +1,12 @@
 import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 import { ASSETS, DRIFT, DRIFT_DUST, PIXEL, PROP_FRAME } from '../config';
 import type { DriftLook } from '../config';
+import { snapPixel } from '../core/display/pixel';
 import type { Component } from '../core/entities/Component';
 import type { ScreenContext } from '../core/screens/Screen';
 import { createDrifter, isCrossing, liftOf, stepDrifter } from '../rules/drift';
 import type { Drifter, DriftStyle } from '../rules/drift';
 import { Sparks } from './Sparks';
-
-/** Onto the art's pixel grid, so nothing slides between art pixels. */
-const snap = (value: number): number => Math.round(value / PIXEL) * PIXEL;
 
 interface Prop {
     readonly look: DriftLook;
@@ -51,7 +49,7 @@ export class TownDrift implements Component {
         for (const { style, drifter, sprite } of this.wisps) {
             stepDrifter(drifter, style, dt, span, sprite.width);
             sprite.visible = isCrossing(drifter);
-            sprite.position.set(snap(drifter.x), snap(drifter.lane));
+            sprite.position.set(snapPixel(drifter.x), snapPixel(drifter.lane));
         }
 
         for (const { look, drifter, frames, sprite, shadow } of this.props) {
@@ -62,8 +60,8 @@ export class TownDrift implements Component {
             if (!visible) continue;
 
             sprite.texture = frames[Math.floor(drifter.travelled / look.frameLength) % frames.length];
-            sprite.position.set(snap(drifter.x), snap(drifter.lane - look.radius * PIXEL - liftOf(drifter, look)));
-            shadow?.position.set(snap(drifter.x), snap(drifter.lane));
+            sprite.position.set(snapPixel(drifter.x), snapPixel(drifter.lane - look.radius * PIXEL - liftOf(drifter, look)));
+            shadow?.position.set(snapPixel(drifter.x), snapPixel(drifter.lane));
             if (landed) this.puffs.emit({ ...DRIFT_DUST.puff, x: drifter.x, y: drifter.lane, color: DRIFT_DUST.color });
         }
         this.puffs.update(dt);
@@ -96,7 +94,7 @@ export class TownDrift implements Component {
     private createWisp(): Wisp {
         const [min, max] = DRIFT_DUST.width;
         const sprite = new Sprite(Texture.WHITE);
-        sprite.setSize(snap(min + Math.random() * (max - min)), PIXEL);
+        sprite.setSize(snapPixel(min + Math.random() * (max - min)), PIXEL);
         sprite.tint = DRIFT_DUST.color;
         sprite.alpha = DRIFT_DUST.alpha;
         sprite.visible = false;

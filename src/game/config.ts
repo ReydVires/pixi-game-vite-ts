@@ -1,4 +1,5 @@
 import type { ColorSource } from 'pixi.js';
+import type { SfxName } from './audio/sfx';
 import type { DuelRules } from './logic/duel';
 import type { DifficultyRules, DuelStage, WeaponRules } from './logic/progress';
 import type { DriftStyle } from './rules/drift';
@@ -183,6 +184,9 @@ export const SHOT_FEEL = {
     pitchSpread: 0.06,
 } as const;
 
+/** Sound names a fake-out may play. */
+export type FakeSfx = Extract<SfxName, 'rustle' | 'crow' | 'bell' | 'slam'>;
+
 /** One way to bait an early shot. It never turns the town red: only the real signal does. */
 export interface FakeOutLook {
     readonly id: string;
@@ -192,7 +196,7 @@ export interface FakeOutLook {
     readonly caption?: Localized;
     /** The opponent jerks toward his gun. */
     readonly feint?: boolean;
-    readonly sound?: 'rustle' | 'crow' | 'bell' | 'slam';
+    readonly sound?: FakeSfx;
 }
 
 /** Every fake-out. Each is equally likely; list one twice to see it more. */
@@ -446,6 +450,8 @@ export interface Weapon extends WeaponRules {
     /** Its muzzle on that sheet, measured like `FRAME.muzzle`. */
     readonly muzzle: { readonly x: number; readonly y: number };
     readonly voice: ShotVoice;
+    /** Whether a perfect shot plays the headshot critical finish. */
+    readonly critical: boolean;
 }
 
 /**
@@ -464,6 +470,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslinger',
         muzzle: FRAME.muzzle,
         voice: { rate: 1, kick: 1 },
+        critical: true,
     },
     {
         id: 'rifle',
@@ -475,6 +482,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerRifle',
         muzzle: { x: 25, y: 51 },
         voice: { rate: 1.2, kick: 1.2, special: 'trail' },
+        critical: false,
     },
     {
         id: 'shotgun',
@@ -486,6 +494,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerShotgun',
         muzzle: { x: 19, y: 35 },
         voice: { rate: 0.75, kick: 1.7, special: 'push' },
+        critical: false,
     },
     {
         id: 'golden',
@@ -497,6 +506,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerGolden',
         muzzle: { x: 27, y: 60 },
         voice: { rate: 1.08, kick: 1.3, special: 'coins' },
+        critical: true,
     },
 ];
 

@@ -10,6 +10,8 @@ import type { Language } from './config';
  */
 export interface Texts {
     readonly status: (level: number, best: number, wins: number) => string;
+    /** Shown while the sound is off, with the key that brings it back. At most 10 characters. */
+    readonly muted: string;
 
     // Headlines
     readonly title: string;
@@ -62,6 +64,7 @@ export interface Texts {
 export const TEXTS: Readonly<Record<Language, Texts>> = {
     en: {
         status: (level, best, wins) => `LEVEL ${level}  BEST ${best}  WINS ${wins}`,
+        muted: 'MUTED [M]',
 
         title: 'QUICK DRAW',
         steady: 'Steady...',
@@ -106,6 +109,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     },
     id: {
         status: (level, best, wins) => `LEVEL ${level}  REKOR ${best}  MENANG ${wins}`,
+        muted: 'SENYAP [M]',
 
         title: 'ADU CEPAT',
         steady: 'Tenang...',

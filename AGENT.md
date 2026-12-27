@@ -50,17 +50,15 @@ src/game/
 │   ├── audio/             AudioManager (unlock, volume, mute) + synth.ts (tone/noise)
 │   ├── tween.ts           Tweens + Easing, ticked by hand
 │   ├── assets/            AssetLoader (texture + web-font registry with progress)
-│   ├── display/           createColorBackground, createTextureBackground, createImage, createLabel, ProgressBar
+│   ├── display/           createColorBackground, createTextureBackground, createLabel, ProgressBar, snapPixel
 │   ├── responsive/        Responsive + pure geometry helpers (layout.ts)
-│   └── entities/          Entity + Component (composable per-frame behavior)
+│   └── entities/          Component (per-frame behavior interface)
 ├── audio/sfx.ts           The sound bank: SFX names and their synthesised recipes
-├── rules/                 Pure motion: particles.ts (drawn by Sparks), drift.ts (drawn by TownDrift)
+├── rules/                 Pure motion + math: particles.ts (Sparks), drift.ts (TownDrift), coins.ts (Coins), random.ts
 ├── components/            Reusable components
 │   ├── ShotEffects.ts     A whole revolver shot: fire(), hit(), step(dt) — start here
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
-│   ├── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
-│   ├── Pulse.ts           Sine scale pulse
-│   └── Spin.ts            Continuous rotation
+│   └── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
 ├── display/               Game-specific display objects (Gunfighter, WeaponPicker, LanguageSwitch)
 ├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts)
 ├── store.ts               Saved progress and language (localStorage), checked on load
@@ -106,21 +104,13 @@ interface Screen<P = void> {
 **`world` vs `ui`** — both share the 768×1024 design space and the same uniform
 scale. `world` may extend past the design area (letterbox margins) for full-bleed
 artwork; `ui` may do the same, so HUD/menu chrome is **not** confined to the
-design box — lay it out against `responsive.uiBounds` (the whole visible area)
-and let it spread into the letterbox margins on tall/narrow viewports via
-`verticalSlack()` (screens offset top-anchored chrome by `-slack` and
-bottom-anchored chrome by `+slack`). Backgrounds use `responsive.visibleBounds`
-to cover full-bleed.
+design box — lay it out against `responsive.uiBounds` (the whole visible area).
+Backgrounds use `responsive.visibleBounds` to cover full-bleed.
 
-**Entity + Component** — `Entity` is a `Container` that hosts behaviors. Compose
-at runtime, then tick manually from the screen:
-```ts
-const e = new Entity();
-e.addComponent(new Spin(e, { speed: 45 }));
-ui.addChild(e);
-// in update(dt): for (const entity of this.entities) entity.update(dt);
-```
-A `Component` is any object with optional `update?(dt)` / `destroy?()`.
+**Component** — a plain behavior contract: any object with optional
+`update?(dt)` / `destroy?()` (`src/game/core/entities/Component.ts`). There is no
+host `Entity` class; screens and effect containers own their components and tick
+them manually from `update(dt)`.
 
 **Input** — `input.once()/on()/onMove()` return an `Unsubscribe`; call it in
 `destroy()`. `keyboard.onKeyDown(code, cb)` also returns an unsubscribe, and its
@@ -195,9 +185,6 @@ The bundled art is pixel art drawn at 1x in the `COLORS` palette and scaled by
 right, `outlaw.png` and `lawman.png` face left; each is a row of `POSES` (the two opponents
 add `OPPONENT_POSES`), shown through `src/game/display/Gunfighter.ts` (`setPose()`, `muzzle`, origin at the feet).
 
-Nothing in the template currently uses `Pulse` or `Spin`; they are kept in
-`src/game/components/` as copy-paste examples of reusable `Component`s.
-
 ## Languages
 
 The game speaks English and Indonesian (`LANGUAGES` in `config.ts`). It starts in the player's saved choice,
@@ -224,9 +211,10 @@ at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `con
   motion, then come the sparks, shockwave and clang. Tuned by `SHOT_FEEL.clash`.
 - `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
   (shotgun, `KnockBack`) or `coins` (golden gun, `Coins`).
-- A perfect win is a headshot: `CriticalShot` blacks out the town for `criticalMs` with everything
-  frozen, and the screen hides `hud` and ignores input until it ends. Then `KnockBack` throws the
-  opponent down, whatever the weapon.
+- A perfect win with a critical-capable weapon (`Weapon.critical` — revolver and golden gun) is a
+  headshot: `CriticalShot` blacks out the town for `criticalMs` with everything frozen, and the
+  screen hides `hud` and ignores input until it ends. Then `KnockBack` throws the opponent down.
+  Rifle and shotgun still score `'perfect'`, but play the normal hit and freeze.
 
 ## Conventions
 

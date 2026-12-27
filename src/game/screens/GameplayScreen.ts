@@ -13,6 +13,7 @@ import {
     DUEL_COLORS,
     DUEL_VIEW,
     FAKE_OUTS,
+    GAME_WIDTH,
     LANGUAGES,
     PIXEL,
     SCREEN_CENTER,
@@ -30,7 +31,7 @@ import { LanguageSwitch } from '../display/LanguageSwitch';
 import { WeaponPicker } from '../display/WeaponPicker';
 import { betweenRounds, fakeAt, pressTrigger, tickDuel } from '../logic/duel';
 import type { DuelResult, DuelRules, DuelState } from '../logic/duel';
-import { cycleWeapon, levelOf, recordOutcome, rulesFor, stageOf } from '../logic/progress';
+import { cycleWeapon, levelOf, recordOutcome, rulesFor, stageOf, weaponById } from '../logic/progress';
 import type { Progress } from '../logic/progress';
 import { loadLanguage, loadProgress, saveLanguage, saveProgress } from '../store';
 import { TEXTS } from '../texts';
@@ -85,6 +86,7 @@ export class GameplayScreen implements Screen {
     private prompt: Text;
     private status: Text;
     private banner: Text;
+    private mute: Text;
     private picker: WeaponPicker;
     private languageSwitch: LanguageSwitch;
     private subscriptions: Unsubscribe[] = [];
@@ -126,10 +128,15 @@ export class GameplayScreen implements Screen {
         this.status.position.set(SCREEN_CENTER.x, 28);
         this.banner = createLabel('', { fontSize: 32, fill: DUEL_COLORS.signal });
         this.banner.position.set(SCREEN_CENTER.x, 296);
+        this.mute = createLabel('', { fontSize: 24 });
+        this.mute.anchor.set(1, 0.5);
+        // On the jail wall, clear of the status line, which fills the top edge.
+        this.mute.position.set(GAME_WIDTH - 16, 520);
         for (const label of [this.headline, this.detail, this.prompt, this.status, this.banner]) {
             label.anchor.set(0.5);
             this.hud.addChild(label);
         }
+        this.hud.addChild(this.mute);
         this.picker = new WeaponPicker();
         this.languageSwitch = new LanguageSwitch();
         this.hud.addChild(this.picker, this.languageSwitch);
@@ -156,6 +163,9 @@ export class GameplayScreen implements Screen {
             keyboard.onKeyDown('Space', (event) => {
                 event.preventDefault();
                 if (!event.repeat) this.trigger(event.timeStamp);
+            }),
+            keyboard.onKeyDown('KeyM', (event) => {
+                if (!event.repeat) this.toggleMute();
             }),
         ];
 
@@ -190,7 +200,16 @@ export class GameplayScreen implements Screen {
     }
 
     private get weapon(): Weapon {
-        return WEAPONS.find(({ id }) => id === this.progress.weapon) ?? WEAPONS[0];
+        return weaponById(this.progress.weapon, WEAPONS);
+    }
+
+    private toggleMute(): void {
+        this.audio.toggleMuted();
+        this.showMute();
+    }
+
+    private showMute(): void {
+        this.mute.text = this.audio.muted ? TEXTS[this.language].muted : '';
     }
 
     private nextRules(): DuelRules {
@@ -225,6 +244,7 @@ export class GameplayScreen implements Screen {
         this.languageSwitch.show(language);
         this.critical.setText(TEXTS[language]);
         this.showProgress();
+        this.showMute();
         this.showMessage();
     }
 
@@ -362,10 +382,10 @@ export class GameplayScreen implements Screen {
         this.haze.visible = true;
         this.effects.clash(muzzleOf(this.player), muzzleOf(this.opponent), this.weapon.voice, () => {
             this.say(
-                ({ clash, you, opponent, clashPrompt }) => ({
-                    headline: clash,
-                    detail: `${you(Math.round(reactionMs))}\n${opponent(Math.round(round.opponentMs))}`,
-                    prompt: clashPrompt,
+                (texts) => ({
+                    headline: texts.clash,
+                    detail: formatTimes(texts, reactionMs, round.opponentMs),
+                    prompt: texts.clashPrompt,
                 }),
                 DUEL_COLORS.signal,
             );
@@ -374,7 +394,7 @@ export class GameplayScreen implements Screen {
 
     private showResult({ outcome, reactionMs, opponentMs, perfectMs, intent, fooled }: DuelResult): void {
         // Read before the win is counted: it belongs to the round just played.
-        const { voice } = this.weapon;
+        const { voice, critical: canCritical } = this.weapon;
         const fell = this.progress.streak > 0;
         const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS);
         this.setProgress(progress);
@@ -386,13 +406,12 @@ export class GameplayScreen implements Screen {
                 const banner = unlocked ? texts.newWeapon(unlocked.name[language]) : '';
                 return { headline, detail, prompt: texts.again, banner };
             }, color);
-        const times = ({ you, opponent }: Texts): string =>
-            `${reactionMs === null ? '' : `${you(Math.round(reactionMs))}\n`}${opponent(Math.round(opponentMs))}`;
+        const times = (texts: Texts): string => formatTimes(texts, reactionMs, opponentMs);
         const fallen = ({ backToStart }: Texts): string => (fell ? `\n${backToStart}` : '');
 
         switch (outcome) {
             case 'perfect':
-                this.shoot(this.player, this.opponent, true, voice, true);
+                this.shoot(this.player, this.opponent, true, voice, canCritical);
                 tell((t) => [t.perfect, times(t)], DUEL_COLORS.signal);
                 break;
             case 'win':
@@ -470,4 +489,10 @@ export class GameplayScreen implements Screen {
         this.prompt.text = prompt;
         this.banner.text = banner;
     }
+}
+
+/** The player's time (when they got a shot off) above the opponent's. */
+function formatTimes({ you, opponent }: Texts, reactionMs: number | null, opponentMs: number): string {
+    const yours = reactionMs === null ? '' : `${you(Math.round(reactionMs))}\n`;
+    return yours + opponent(Math.round(opponentMs));
 }

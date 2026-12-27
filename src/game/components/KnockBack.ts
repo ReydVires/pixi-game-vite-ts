@@ -1,5 +1,6 @@
 import type { Container, PointData } from 'pixi.js';
-import { DUEL_VIEW, PIXEL, SHOT_FEEL } from '../config';
+import { DUEL_VIEW, SHOT_FEEL } from '../config';
+import { snapPixel } from '../core/display/pixel';
 import type { Component } from '../core/entities/Component';
 import { Easing } from '../core/tween';
 
@@ -56,7 +57,7 @@ export class KnockBack implements Component {
         const { distance, ms } = SHOT_FEEL.pushBack;
         this.elapsed = Math.min(this.elapsed + dt, ms);
         const moved = distance * Easing.easeOutCubic(this.elapsed / ms);
-        this.target.x = this.home.x + Math.round(moved / PIXEL) * PIXEL;
+        this.target.x = this.home.x + snapPixel(moved);
     }
 
     private fall(dt: number): void {

@@ -5,8 +5,8 @@
  * wait again. It knows nothing about the duel on purpose. If the wind reacted to
  * a round, players could read the signal from it.
  */
-
-export type Range = readonly [number, number];
+import { between } from './random';
+import type { Range } from './random';
 
 /** How one kind of thing drifts. Distances in design px, times in ms. */
 export interface DriftStyle {
@@ -36,8 +36,6 @@ export interface Span {
     readonly left: number;
     readonly right: number;
 }
-
-const between = ([min, max]: Range, rng: () => number): number => min + rng() * (max - min);
 
 /** A drifter waiting for its first crossing, which comes sooner than the later ones. */
 export function createDrifter(style: DriftStyle, rng: () => number = Math.random): Drifter {

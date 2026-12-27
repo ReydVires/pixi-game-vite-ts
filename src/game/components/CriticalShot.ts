@@ -3,6 +3,7 @@ import type { PointData, Text } from 'pixi.js';
 import { COLORS, PIXEL, SCREEN_CENTER, SHOT_COLORS } from '../config';
 import { createColorBackground } from '../core/display/Background';
 import { createLabel } from '../core/display/Label';
+import { snapPixel } from '../core/display/pixel';
 import type { Component } from '../core/entities/Component';
 import type { Responsive } from '../core/responsive/Responsive';
 import type { Texts } from '../texts';
@@ -51,7 +52,7 @@ export class CriticalShot implements Component {
 
     start(head: PointData): void {
         this.elapsed = 0;
-        this.mark.position.set(Math.round(head.x / PIXEL) * PIXEL, Math.round(head.y / PIXEL) * PIXEL);
+        this.mark.position.set(snapPixel(head.x), snapPixel(head.y));
         this.setVisible(true);
         this.draw();
     }

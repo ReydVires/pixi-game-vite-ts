@@ -14,7 +14,10 @@
  * waiting for a second signal, with no fake-outs and nobody yielding.
  */
 
+import { lerp } from '../rules/random';
+
 /** Everything that shapes a round. The game's values live in `DUEL` in `config.ts`. */
+
 export interface DuelRules {
     /** Shortest and longest suspense before the signal. */
     readonly waitMinMs: number;
@@ -283,8 +286,4 @@ function rollIntent({ yieldChance, lawmanShare }: DuelRules, rng: () => number):
 /** A whole number from 0 up to, not including, `count`. */
 function pick(count: number, rng: () => number): number {
     return Math.floor(rng() * count);
-}
-
-function lerp(min: number, max: number, t: number): number {
-    return min + (max - min) * t;
 }

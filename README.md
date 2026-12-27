@@ -119,10 +119,10 @@ src/
     │   ├── screens/            Screen interface + ScreenManager (lifecycle/transitions)
     │   ├── input/              PointerInput + KeyboardInput — screen-scoped input
     │   ├── assets/             AssetLoader — texture + web-font registry with progress
-    │   ├── display/            Building blocks: Background, Image, Label, ProgressBar
+    │   ├── display/            Building blocks: Background, Label, ProgressBar
     │   ├── responsive/         Responsive — viewport scaling, orientation, breakpoints
-    │   └── entities/           Entity + Component — composable per-frame behaviors
-    ├── components/             Gameplay components (Spin, Pulse) you attach to entities
+    │   └── entities/           Component — per-frame behavior interface
+    ├── components/             Gameplay components (Sparks, Shake, Flash, …)
     └── screens/                The actual game screens  ← most of your work happens here
         ├── index.ts            Registers every screen with the ScreenManager
         ├── PreloaderScreen.ts  Loads the display font, then starts the game
@@ -206,41 +206,35 @@ Each screen draws into **two** containers:
   extends beyond the design bounds (the letterbox margins), so full-bleed backgrounds always
   cover the screen. Put sprites, parallax and gameplay here.
 - **`ui`** — HUD, buttons, menus. Drawn on top of `world`. It shares the design space but,
-  like `world`, may lay out past it into the letterbox margins (via `responsive.uiBounds`
-  and `verticalSlack()`), so chrome can spread on tall viewports. Put HUD, buttons and
-  menus here.
+  like `world`, may lay out past it into the letterbox margins (via `responsive.uiBounds`),
+  so chrome can spread on tall viewports. Put HUD, buttons and menus here.
 
 Both layers are scaled uniformly so the whole **768×1024 design area** is always visible and
 undistorted on any screen. See **[Responsive layout](#responsive-layout)** for the details.
 
-### 3. Entities & Components
-
-An `Entity` is a display object (a `Container`) that hosts small behaviors called
-`Component`s. Instead of subclassing, you mix behaviors onto an entity at runtime:
-
-```ts
-import { Entity } from '../core/entities/Entity';
-import { createImage } from '../core/display/Image';
-import { Spin } from '../components/Spin';
-
-const logo = new Entity();
-logo.addChild(createImage(assets.texture(ASSETS.gunslinger)));
-logo.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y);
-logo.addComponent(new Spin(logo, { speed: 45 })); // rotates the entity every frame
-
-ui.addChild(logo);
-```
-
-The screen must tick entities from its own `update()`:
-
-```ts
-update(dt: number): void {
-    for (const entity of this.entities) entity.update(dt);
-}
-```
+### 3. Components
 
 A `Component` is any object with `update?(dt)` and/or `destroy?()` — see
-`src/game/components/Spin.ts` for a ~30-line example to copy.
+`src/game/core/entities/Component.ts`. There is no `Entity` host class: the screen or
+effect container owns its components and ticks them from `update()`:
+
+```ts
+import type { Component } from '../core/entities/Component';
+
+class Spin implements Component {
+    constructor(private readonly target: { rotation: number }) {}
+
+    update(dt: number): void {
+        this.target.rotation += dt / 1000;
+    }
+}
+
+// in the owning screen's update(dt):
+for (const effect of this.effects) effect.update?.(dt);
+```
+
+The game's own effects in `src/game/components/` (Sparks, Shake, Flash, …) are working
+examples to copy.
 
 ### 4. Config
 
@@ -298,12 +292,11 @@ Copy-paste starting points. All snippets assume you're inside a screen's `init(c
 ### Show an image
 
 ```ts
-import { createImage } from '../core/display/Image';
+import { Sprite } from 'pixi.js';
 
-const sprite = createImage(assets.texture(ASSETS.gunslinger), {
-    x: SCREEN_CENTER.x,
-    y: SCREEN_CENTER.y,   // anchor defaults to 0.5 (centered)
-});
+const sprite = new Sprite(assets.texture(ASSETS.gunslinger));
+sprite.anchor.set(0.5);
+sprite.position.set(SCREEN_CENTER.x, SCREEN_CENTER.y);
 ui.addChild(sprite);
 ```
 
@@ -460,7 +453,7 @@ stretched, never cropped.
   `createTextureBackground` already do this.
 - **`context.ui`** is drawn above the world. It shares the design space but, like `world`,
   may lay out past the 768×1024 design area into the letterbox margins (via
-  `responsive.uiBounds` and `verticalSlack()`), so chrome can spread on tall viewports.
+  `responsive.uiBounds`), so chrome can spread on tall viewports.
 - **`Screen.onResize(viewport)`** fires on every resize/orientation change.
 - `viewport` exposes `scale`, `visible`, `visibleBounds`, `orientation` (`portrait` /
   `landscape`) and `breakpoint` (`mobile` / `tablet` / `desktop`, measured by the shortest

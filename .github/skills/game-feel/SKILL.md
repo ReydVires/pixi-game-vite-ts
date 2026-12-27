@@ -1,16 +1,20 @@
 ---
 name: game-feel
-description: Add juice and polish to a PixiJS template game — easing tweens, squash/stretch, screen shake, hitstop, particle bursts, flash effects, reusing Pulse/Spin components without a tween library. Use when asked for polish, juice, animation, shake, hit feedback, or making hits feel satisfying.
+description: Add juice and polish to a PixiJS template game — easing tweens, squash/stretch, screen shake, hitstop, particle bursts, flash effects, reusing the template's Shake/Flash/Sparks effects without a tween library. Use when asked for polish, juice, animation, shake, hit feedback, or making hits feel satisfying.
 ---
 
 # Game feel (juice)
 
 ## Existing building blocks
 
-- `src/game/components/Pulse.ts` — sine scale pulse; `new Pulse(target, { min, max, periodMs })`.
-- `src/game/components/Spin.ts` — constant rotation; `new Spin(target, { speed })` (deg/s).
-- Both are `Component`s — attach to an `Entity` and tick it from `update(dt)` (see
-  `gameplay-loop`).
+- `src/game/components/` — `Shake` (screen kick), `Flash` (alpha overlay),
+  `Sparks` (particle bursts), `MuzzleFlash`, `BulletTrail`, `BulletClash`,
+  `Coins`, `KnockBack`, `CriticalShot`, `TownDrift`; `ShotEffects` owns most of
+  them for gameplay.
+- `src/game/core/tween.ts` — `Easing` (`linear`, `easeOutCubic`) and `Tweens`
+  for keyed numeric tweens `{ durationMs, delayMs, easing, onUpdate }`.
+- Each effect implements `Component` and is ticked by its owner from `update(dt)`
+  (see `gameplay-loop`).
 - New reusable effects go in `src/game/components/` with the same `Component` shape.
 
 ## Cheap effects that read well

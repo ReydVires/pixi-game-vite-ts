@@ -11,7 +11,7 @@ Import everything from `'pixi.js'` (v8 API; `Graphics` is the new path-based ren
 
 - `createLabel(text, style?)` — pixel text: Press Start 2P, cream fill, square ink outline.
   Pass `{ stroke: null }` to drop the outline, `{ fontSize: 64 }`, `{ fill: 0xff0000 }` etc.
-- `createImage(texture, { x, y, anchor, alpha })` — anchored sprite, default centered.
+- `snapPixel(value)` — round a design-space value onto the `PIXEL` art grid.
 - Full-bleed backdrops (`createColorBackground` / `createTextureBackground`) — see
   `responsive-layout`.
 - `ProgressBar` — `view`, `setProgress(0..1)`, `settle()`, `update(dt)` (used by preloader).

@@ -13,6 +13,7 @@ import {
     DUEL_COLORS,
     DUEL_VIEW,
     FAKE_OUTS,
+    GAME_WIDTH,
     PIXEL,
     SCREEN_CENTER,
     SHOT_FEEL,
@@ -28,7 +29,7 @@ import type { GunfighterSheet } from '../display/Gunfighter';
 import { WeaponPicker } from '../display/WeaponPicker';
 import { betweenRounds, fakeAt, pressTrigger, tickDuel } from '../logic/duel';
 import type { DuelResult, DuelRules, DuelState } from '../logic/duel';
-import { cycleWeapon, levelOf, recordOutcome, rulesFor, stageOf } from '../logic/progress';
+import { cycleWeapon, levelOf, recordOutcome, rulesFor, stageOf, weaponById } from '../logic/progress';
 import type { Progress } from '../logic/progress';
 import { loadProgress, saveProgress } from '../store';
 
@@ -70,6 +71,7 @@ export class GameplayScreen implements Screen {
     private prompt: Text;
     private status: Text;
     private banner: Text;
+    private mute: Text;
     private picker: WeaponPicker;
     private subscriptions: Unsubscribe[] = [];
 
@@ -110,10 +112,15 @@ export class GameplayScreen implements Screen {
         this.status.position.set(SCREEN_CENTER.x, 28);
         this.banner = createLabel('', { fontSize: 32, fill: DUEL_COLORS.signal });
         this.banner.position.set(SCREEN_CENTER.x, 296);
+        this.mute = createLabel('', { fontSize: 24 });
+        this.mute.anchor.set(1, 0.5);
+        this.mute.position.set(GAME_WIDTH - 24, 28);
+        this.mute.text = this.audio.muted ? 'MUTED [M]' : '';
         for (const label of [this.headline, this.detail, this.prompt, this.status, this.banner]) {
             label.anchor.set(0.5);
             this.hud.addChild(label);
         }
+        this.hud.addChild(this.mute);
         this.picker = new WeaponPicker();
         this.hud.addChild(this.picker);
 
@@ -133,6 +140,9 @@ export class GameplayScreen implements Screen {
             keyboard.onKeyDown('Space', (event) => {
                 event.preventDefault();
                 if (!event.repeat) this.trigger(event.timeStamp);
+            }),
+            keyboard.onKeyDown('KeyM', (event) => {
+                if (!event.repeat) this.toggleMute();
             }),
         ];
 
@@ -166,7 +176,12 @@ export class GameplayScreen implements Screen {
     }
 
     private get weapon(): Weapon {
-        return WEAPONS.find(({ id }) => id === this.progress.weapon) ?? WEAPONS[0];
+        return weaponById(this.progress.weapon, WEAPONS);
+    }
+
+    private toggleMute(): void {
+        const muted = this.audio.toggleMuted();
+        this.mute.text = muted ? 'MUTED [M]' : '';
     }
 
     private nextRules(): DuelRules {
@@ -308,7 +323,7 @@ export class GameplayScreen implements Screen {
         // Pushes the town back, so the bullets and sparks stand out.
         this.haze.visible = true;
         this.effects.clash(muzzleOf(this.player), muzzleOf(this.opponent), this.weapon.voice, () => {
-            const times = `You: ${Math.round(reactionMs)} ms\nOpponent: ${Math.round(round.opponentMs)} ms`;
+            const times = formatTimes(reactionMs, round.opponentMs);
             this.setText('CLASH!', times, 'Nobody hit. Get ready!', DUEL_COLORS.signal);
         });
     }
@@ -320,8 +335,7 @@ export class GameplayScreen implements Screen {
         const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS);
         this.setProgress(progress);
 
-        const you = reactionMs === null ? '' : `You: ${Math.round(reactionMs)} ms\n`;
-        const times = `${you}Opponent: ${Math.round(opponentMs)} ms`;
+        const times = formatTimes(reactionMs, opponentMs);
         const again = 'Tap or Space to duel again';
 
         switch (outcome) {
@@ -399,4 +413,10 @@ export class GameplayScreen implements Screen {
         this.detail.text = detail;
         this.prompt.text = prompt;
     }
+}
+
+/** `You: N ms` (when the player got a shot off) above the opponent's time. */
+function formatTimes(reactionMs: number | null, opponentMs: number): string {
+    const you = reactionMs === null ? '' : `You: ${Math.round(reactionMs)} ms\n`;
+    return `${you}Opponent: ${Math.round(opponentMs)} ms`;
 }

@@ -1,6 +1,6 @@
 ---
 name: responsive-layout
-description: Lay out gameplay and HUD for any viewport in this PixiJS template — world vs ui layers, visibleBounds/uiBounds, letterbox margins, verticalSlack, BREAKPOINTS, onResize/onBreakpointChange, and checking mobile/tablet/desktop with the G guideline overlay. Use when positioning UI, handling resize/orientation/mobile safe areas, or debugging layout.
+description: Lay out gameplay and HUD for any viewport in this PixiJS template — world vs ui layers, visibleBounds/uiBounds, letterbox margins, BREAKPOINTS, onResize/onBreakpointChange, and checking mobile/tablet/desktop with the G guideline overlay. Use when positioning UI, handling resize/orientation/mobile safe areas, or debugging layout.
 ---
 
 # Responsive layout
@@ -22,10 +22,8 @@ description: Lay out gameplay and HUD for any viewport in this PixiJS template �
 
 - Backdrops: `createColorBackground(color, responsive)` or
   `createTextureBackground(texture, responsive)` — both redraw on resize themselves.
-- `verticalSlack(viewport.visible, GAME_HEIGHT)` (from `src/game/core/responsive/layout.ts`)
-  is half the extra height outside the design box. Offset top-anchored chrome by `-slack`
-  and bottom-anchored chrome by `+slack` so edge distances stay constant while the layout
-  spreads out.
+- For chrome that should sit in the letterbox margins, position it from
+  `responsive.uiBounds` (e.g. top-left corner `{ x: bounds.x + pad, y: bounds.y + pad }`).
 
 ## Reacting to viewport changes
 

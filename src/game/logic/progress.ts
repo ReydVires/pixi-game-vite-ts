@@ -120,6 +120,11 @@ export function ownedWeapons<W extends WeaponRules>(wins: number, weapons: reado
     return weapons.filter((weapon) => weapon.winsToUnlock <= wins);
 }
 
+/** The weapon with that id, falling back to the first entry when the id is unknown. */
+export function weaponById<W extends WeaponRules>(id: string, weapons: readonly W[]): W {
+    return weapons.find((weapon) => weapon.id === id) ?? weapons[0];
+}
+
 /** The next weapon to earn, or `null` once everything is owned. */
 export function nextWeapon<W extends WeaponRules>(wins: number, weapons: readonly W[]): W | null {
     const locked = weapons.filter((weapon) => weapon.winsToUnlock > wins);

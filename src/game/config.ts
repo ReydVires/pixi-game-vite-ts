@@ -1,4 +1,5 @@
 import type { ColorSource } from 'pixi.js';
+import type { SfxName } from './audio/sfx';
 import type { DuelRules } from './logic/duel';
 import type { DifficultyRules, DuelStage, WeaponRules } from './logic/progress';
 import type { DriftStyle } from './rules/drift';
@@ -164,6 +165,9 @@ export const SHOT_FEEL = {
     pitchSpread: 0.06,
 } as const;
 
+/** Sound names a fake-out may play. */
+export type FakeSfx = Extract<SfxName, 'rustle' | 'crow' | 'bell' | 'slam'>;
+
 /** One way to bait an early shot. It never turns the town red: only the real signal does. */
 export interface FakeOutLook {
     readonly id: string;
@@ -173,7 +177,7 @@ export interface FakeOutLook {
     readonly caption?: string;
     /** The opponent jerks toward his gun. */
     readonly feint?: boolean;
-    readonly sound?: 'rustle' | 'crow' | 'bell' | 'slam';
+    readonly sound?: FakeSfx;
 }
 
 /** Every fake-out. Each is equally likely; list one twice to see it more. */

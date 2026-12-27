@@ -1,6 +1,6 @@
 ---
 name: gameplay-loop
-description: Build or extend the playable Gameplay screen in this PixiJS template — game phase state machine (ready/playing/paused/round-over/game-over), Entity/Component ticking with dt, ball and paddle physics, scoring, rounds, restart. Use when implementing gameplay, scoring, rounds, win/lose, game over, or restart logic.
+description: Build or extend the playable Gameplay screen in this PixiJS template — game phase state machine (ready/playing/paused/round-over/game-over), Component ticking with dt, ball and paddle physics, scoring, rounds, restart. Use when implementing gameplay, scoring, rounds, win/lose, game over, or restart logic.
 ---
 
 # Gameplay loop (PixiJS template)
@@ -29,16 +29,12 @@ private phase: Phase = 'ready';
 
 Only advance physics in `'playing'`. Pause is a phase, **not** stopping the ticker.
 
-## Entities & components
+## Components
 
-`Entity` is a `Container` hosting `Component` behaviors; it does **not** self-tick:
-
-```ts
-const e = new Entity();
-e.addComponent(new Spin(e, { speed: 45 }));
-ui.addChild(e);
-// in update(dt): for (const entity of this.entities) entity.update(dt);
-```
+A `Component` is any object with optional `update?(dt)` / `destroy?()`
+(`src/game/core/entities/Component.ts`). There is no host `Entity` class: the
+screen owns its components and ticks them from `update(dt)`
+(`for (const effect of this.effects) effect.update(dt)`).
 
 ## Simulation rules
 

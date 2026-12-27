@@ -6,6 +6,7 @@
  * about and tested without a canvas. `Sparks` is the display half that draws
  * these.
  */
+import { between } from './random';
 
 export interface Particle {
     x: number;
@@ -67,15 +68,12 @@ export function burst(options: BurstOptions): Particle[] {
         size = [3, 6], gravity = PARTICLE_GRAVITY, cone = [0, Math.PI], rng = Math.random,
     } = options;
     const [base, half] = cone;
-    const [minSpeed, maxSpeed] = speed;
-    const [minLife, maxLife] = lifeMs;
-    const [minSize, maxSize] = size;
     const particles: Particle[] = [];
 
     for (let i = 0; i < count; i++) {
         const slice = base - half + ((i + rng()) / count) * 2 * half;
-        const velocity = minSpeed + rng() * (maxSpeed - minSpeed);
-        const life = minLife + rng() * (maxLife - minLife);
+        const velocity = between(speed, rng);
+        const life = between(lifeMs, rng);
 
         particles.push({
             x,
@@ -84,7 +82,7 @@ export function burst(options: BurstOptions): Particle[] {
             vy: Math.sin(slice) * velocity,
             life,
             maxLife: life,
-            size: minSize + rng() * (maxSize - minSize),
+            size: between(size, rng),
             color,
             gravity,
         });

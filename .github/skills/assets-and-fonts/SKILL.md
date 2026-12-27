@@ -21,7 +21,10 @@ export const ASSETS = {
 4. Sync access later in any screen:
 
 ```ts
-const sprite = createImage(assets.texture(ASSETS.sprite), { x: 100, y: 100 });
+import { Sprite } from 'pixi.js';
+const sprite = new Sprite(assets.texture(ASSETS.sprite));
+sprite.anchor.set(0.5);
+sprite.position.set(100, 100);
 world.addChild(sprite);
 ```
 
@@ -41,8 +44,7 @@ world.addChild(sprite);
 ## Asset weight
 
 Everything under `public/` ships in the build. Prefer `Graphics` drawing and SVG over
-bitmaps and reuse one texture; the bundled `press-start-2p.woff2` is ~12 KB and `logo.svg`
-~5 KB.
+bitmaps and reuse one texture; the bundled `press-start-2p.woff2` is ~12 KB.
 
 ## Related skills
 

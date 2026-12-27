@@ -60,9 +60,8 @@ function makeButton(label: string, onTap: () => void): Container {
 
 ## Layout
 
-Centering uses `SCREEN_CENTER`; edge chrome uses `responsive.uiBounds` / `verticalSlack` —
-layout rules live in `responsive-layout`. Check overlay states at phone portrait and
-desktop with `G`.
+Centering uses `SCREEN_CENTER`; edge chrome uses `responsive.uiBounds` — layout rules live
+in `responsive-layout`. Check overlay states at phone portrait and desktop with `G`.
 
 ## Cleanup
 

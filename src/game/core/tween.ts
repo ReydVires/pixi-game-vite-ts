@@ -3,13 +3,6 @@ export type EasingFunction = (progress: number) => number;
 export const Easing = {
     linear: (progress: number): number => progress,
     easeOutCubic: (progress: number): number => 1 - (1 - progress) ** 3,
-    /**
-     * Overshoot-and-settle, so something lands with a bounce. `overshoot` is how
-     * far past the target it swings; things meant to spring turn it up.
-     */
-    easeOutBack: (progress: number, overshoot = 1.70158): number => {
-        return 1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2;
-    },
 } satisfies Record<string, EasingFunction>;
 
 export interface TweenOptions {
@@ -60,10 +53,6 @@ export class Tweens {
             options.onUpdate(to, 1);
             options.onComplete?.();
         }
-    }
-
-    clear(): void {
-        this.active.clear();
     }
 
     update(dt: number): void {

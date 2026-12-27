@@ -1,5 +1,5 @@
 import { PROGRESS_STORAGE_KEY, WEAPONS } from './config';
-import { ownedWeapons } from './logic/progress';
+import { ownedWeapons, weaponById } from './logic/progress';
 import type { Progress } from './logic/progress';
 
 /** The player's saved progress. Anything missing, damaged or not earned falls back to a fresh start. */
@@ -14,7 +14,7 @@ export function loadProgress(): Progress {
 
     const wins = count(saved.wins);
     const streak = Math.min(count(saved.streak), wins);
-    const weapon = ownedWeapons(wins, WEAPONS).find(({ id }) => id === saved.weapon) ?? WEAPONS[0];
+    const weapon = weaponById(typeof saved.weapon === 'string' ? saved.weapon : '', ownedWeapons(wins, WEAPONS));
     return { wins, streak, bestLevel: Math.max(count(saved.bestLevel), streak + 1), weapon: weapon.id };
 }
 

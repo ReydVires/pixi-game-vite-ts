@@ -32,9 +32,9 @@ positions the paddle immediately.
 - Discrete actions: `const stop = keyboard.onKeyDown('Escape', () => this.togglePause())`.
 - `KeyboardInput` listeners are on `window`; the screen manager calls `keyboard.destroy()`
   on transition, but store and call your own unsubscribes in `destroy()` anyway.
-- **Gotcha:** `KeyCode` is a narrow union (`Escape`, arrows, `KeyW/A/S/D`, `KeyG` for the
-  dev guideline). To use `Space`, `Enter`, `KeyP`, … extend the `KeyCode` union in
-  `src/game/core/input/KeyboardInput.ts` first — the type is checked.
+- **Gotcha:** `KeyCode` is a narrow union (`Escape`, arrows, `Space`, `KeyW/A/S/D`, `KeyG`
+  for the dev guideline, `KeyM` for mute). To use `Enter`, `KeyP`, … extend the `KeyCode`
+  union in `src/game/core/input/KeyboardInput.ts` first — the type is checked.
 - `KeyboardInput` does not `preventDefault()`; call `event.preventDefault()` in the
   handler for arrows/space so the page does not scroll.
 

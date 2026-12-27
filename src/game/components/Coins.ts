@@ -1,17 +1,16 @@
 import { Graphics } from 'pixi.js';
 import type { PointData } from 'pixi.js';
 import { COLORS, DUEL_VIEW, PIXEL, SHOT_FEEL } from '../config';
+import { snapPixel } from '../core/display/pixel';
 import type { Component } from '../core/entities/Component';
 import { stepCoins } from '../rules/coins';
 import type { Coin } from '../rules/coins';
+import { between } from '../rules/random';
 
 /** Half-widths of a turning coin, in art pixels: face on, turned, edge on, turned. */
 const TURNS = [2.5, 1.5, 0.5, 1.5] as const;
 /** Coins blink for this long before they vanish. */
 const BLINK_MS = 400;
-
-const snap = (value: number): number => Math.round(value / PIXEL) * PIXEL;
-const between = ([min, max]: readonly [number, number]): number => min + Math.random() * (max - min);
 
 /** Gold coins bursting out of a hit, bouncing on the street and lying there a while. */
 export class Coins implements Component {
@@ -51,8 +50,8 @@ export class Coins implements Component {
         for (const { x, y, spin, life, resting } of this.coins) {
             if (life < BLINK_MS && Math.floor(life / 60) % 2 === 0) continue;
 
-            const cx = snap(x);
-            const cy = snap(y);
+            const cx = snapPixel(x);
+            const cy = snapPixel(y);
             if (resting) {
                 this.box(cx, cy, 2.5, 1, COLORS.ink).box(cx, cy, 1.5, 0.5, COLORS.gold);
                 continue;

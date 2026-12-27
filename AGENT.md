@@ -187,6 +187,8 @@ add `OPPONENT_POSES`), shown through `src/game/display/Gunfighter.ts` (`setPose(
 
 ## Languages
 
+**Before adding or changing any on-screen text, follow `.github/skills/translations/SKILL.md`.**
+
 The game speaks English and Indonesian (`LANGUAGES` in `config.ts`). It starts in the player's saved choice,
 else the browser's language, else English. The `EN ID` switch or `L` changes it between rounds.
 
@@ -260,5 +262,5 @@ at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `con
 Workspace skills for common game tasks live in `.github/skills/` (gameplay-loop,
 input-and-pause, responsive-layout, assets-and-fonts, game-feel, pixi-v8-cookbook, audio,
 persistence, game-rules-tests, pooling-and-perf, ui-menus-hud, build-and-deploy,
-verify-change). Each fact has one owner skill; other skills link (`see \`<skill>\``) instead
+verify-change, translations). Each fact has one owner skill; other skills link (`see \`<skill>\``) instead
 of restating it — follow the same rule when adding a skill.

@@ -20,6 +20,7 @@ description: Build menus, HUD, overlays and buttons in this PixiJS template — 
 
 ## Building blocks
 
+- Every text a player reads needs English and Indonesian: see `translations`.
 - Labels: `createLabel(...)` (style options in `pixi-v8-cookbook`); update in place with
   `label.text = String(score)`.
 - Panels: `new Graphics().roundRect(x, y, w, h, 24).fill(COLORS.panel)` — add needed colors

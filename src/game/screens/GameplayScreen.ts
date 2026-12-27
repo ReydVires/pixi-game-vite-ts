@@ -18,6 +18,7 @@ import {
     PIXEL,
     SCREEN_CENTER,
     SHOT_FEEL,
+    STATS_VIEW,
     WEAPONS,
 } from '../config';
 import type { FakeOutLook, Language, ShotVoice, Weapon } from '../config';
@@ -28,12 +29,16 @@ import type { Screen, ScreenContext } from '../core/screens/Screen';
 import { Gunfighter } from '../display/Gunfighter';
 import type { GunfighterSheet } from '../display/Gunfighter';
 import { LanguageSwitch } from '../display/LanguageSwitch';
+import { StatsButton } from '../display/StatsButton';
+import { StatsDialog } from '../display/StatsDialog';
 import { WeaponPicker } from '../display/WeaponPicker';
 import { betweenRounds, fakeAt, pressTrigger, tickDuel } from '../logic/duel';
 import type { DuelResult, DuelRules, DuelState } from '../logic/duel';
 import { cycleWeapon, levelOf, recordOutcome, rulesFor, stageOf, weaponById } from '../logic/progress';
 import type { Progress } from '../logic/progress';
-import { loadLanguage, loadProgress, saveLanguage, saveProgress } from '../store';
+import { recordClash, recordResult } from '../logic/stats';
+import type { Stats } from '../logic/stats';
+import { loadLanguage, loadProgress, loadStats, saveLanguage, saveProgress, saveStats } from '../store';
 import { TEXTS } from '../texts';
 import type { Texts } from '../texts';
 
@@ -67,6 +72,7 @@ export class GameplayScreen implements Screen {
     private message: Message = () => ({});
     private language: Language = loadLanguage();
     private progress: Progress = loadProgress();
+    private stats: Stats = loadStats();
     /** Rules of the round being played, or of the next one between rounds. */
     private rules: DuelRules = this.nextRules();
     private audio: ScreenContext['audio'];
@@ -89,6 +95,9 @@ export class GameplayScreen implements Screen {
     private mute: Text;
     private picker: WeaponPicker;
     private languageSwitch: LanguageSwitch;
+    private statsButton: StatsButton;
+    /** While it is open, only its own controls and the mute key work. */
+    private statsDialog: StatsDialog;
     private subscriptions: Unsubscribe[] = [];
 
     init(context: ScreenContext, _params: void): void {
@@ -115,7 +124,8 @@ export class GameplayScreen implements Screen {
         this.knockBack = new KnockBack(this.opponent, { onLand: (at) => this.effects.land(at) });
 
         this.hud = new Container();
-        ui.addChild(this.hud, this.critical.title);
+        this.statsDialog = new StatsDialog(responsive);
+        ui.addChild(this.hud, this.critical.title, this.statsDialog);
 
         // Kept in the plain sky, above the sun and the shop signs.
         this.headline = createLabel('', { fontSize: 72 });
@@ -139,7 +149,8 @@ export class GameplayScreen implements Screen {
         this.hud.addChild(this.mute);
         this.picker = new WeaponPicker();
         this.languageSwitch = new LanguageSwitch();
-        this.hud.addChild(this.picker, this.languageSwitch);
+        this.statsButton = new StatsButton();
+        this.hud.addChild(this.picker, this.languageSwitch, this.statsButton);
 
         // Event timestamps share performance.now()'s clock and mark the press
         // itself, so reaction times aren't rounded up to the next frame.
@@ -147,11 +158,14 @@ export class GameplayScreen implements Screen {
             input.on(({ nativeEvent, global }) => {
                 // Pixi's legacy touch fallback carries no timestamp.
                 const now = 'timeStamp' in nativeEvent ? nativeEvent.timeStamp : performance.now();
-                // Mid-duel the arrows and the language switch are hidden and every tap is a shot.
+                // Mid-duel the arrows, the language switch and the statistics button are hidden and every tap is a shot.
                 const arrow = this.picker.visible ? this.picker.arrowAt(this.picker.toLocal(global)) : null;
                 if (arrow) this.swapWeapon(arrow, now);
                 else if (this.languageSwitch.visible && this.languageSwitch.isAt(this.languageSwitch.toLocal(global))) {
                     this.swapLanguage(now);
+                }
+                else if (this.statsButton.visible && this.statsButton.isAt(this.statsButton.toLocal(global))) {
+                    this.openStats(now);
                 }
                 else this.trigger(now);
             }),
@@ -160,6 +174,14 @@ export class GameplayScreen implements Screen {
             keyboard.onKeyDown('KeyL', (event) => {
                 if (!event.repeat) this.swapLanguage(event.timeStamp);
             }),
+            keyboard.onKeyDown('KeyS', (event) => {
+                if (event.repeat) return;
+                if (this.statsDialog.visible) this.statsDialog.close();
+                else this.openStats(event.timeStamp);
+            }),
+            keyboard.onKeyDown('Escape', () => this.statsDialog.close()),
+            keyboard.onKeyDown('ArrowUp', () => this.statsDialog.scrollBy(-STATS_VIEW.rowHeight)),
+            keyboard.onKeyDown('ArrowDown', () => this.statsDialog.scrollBy(STATS_VIEW.rowHeight)),
             keyboard.onKeyDown('Space', (event) => {
                 event.preventDefault();
                 if (!event.repeat) this.trigger(event.timeStamp);
@@ -186,6 +208,7 @@ export class GameplayScreen implements Screen {
         if (this.effects.frozen) this.critical.update(dt);
         else this.critical.end();
         this.hud.visible = !this.critical.active;
+        this.statsDialog.update(dt);
     }
 
     destroy(): void {
@@ -195,8 +218,17 @@ export class GameplayScreen implements Screen {
 
     private trigger(now: number): void {
         // Let the finish play: what a tap would skip isn't on screen yet.
-        if (this.critical.active) return;
+        if (this.critical.active || this.statsDialog.visible) return;
         this.setState(pressTrigger(this.state, now, this.rules));
+    }
+
+    /** Whether the player may use the menus: between rounds, with nothing covering them. */
+    private canChange(now: number): boolean {
+        return !this.critical.active && !this.statsDialog.visible && betweenRounds(this.state, now, this.rules);
+    }
+
+    private openStats(now: number): void {
+        if (this.canChange(now)) this.statsDialog.open(this.progress, this.stats, this.language);
     }
 
     private get weapon(): Weapon {
@@ -217,7 +249,7 @@ export class GameplayScreen implements Screen {
     }
 
     private swapWeapon(direction: 1 | -1, now: number): void {
-        if (this.critical.active || !betweenRounds(this.state, now, this.rules)) return;
+        if (!this.canChange(now)) return;
         const next = cycleWeapon(this.progress, WEAPONS, direction);
         if (next === this.progress) return;
 
@@ -231,7 +263,7 @@ export class GameplayScreen implements Screen {
 
     /** Move on to the next language, between rounds only: mid-duel the words are part of the game. */
     private swapLanguage(now: number): void {
-        if (this.critical.active || !betweenRounds(this.state, now, this.rules)) return;
+        if (!this.canChange(now)) return;
         const next = LANGUAGES[(LANGUAGES.indexOf(this.language) + 1) % LANGUAGES.length];
         saveLanguage(next);
         this.setLanguage(next);
@@ -242,6 +274,7 @@ export class GameplayScreen implements Screen {
         // Tells screen readers and the browser's own translator.
         document.documentElement.lang = language;
         this.languageSwitch.show(language);
+        this.statsButton.show(language);
         this.critical.setText(TEXTS[language]);
         this.showProgress();
         this.showMute();
@@ -258,6 +291,11 @@ export class GameplayScreen implements Screen {
         this.rules = this.nextRules();
         saveProgress(next);
         this.showProgress();
+    }
+
+    private setStats(next: Stats): void {
+        this.stats = next;
+        saveStats(next);
     }
 
     private showProgress(): void {
@@ -328,6 +366,7 @@ export class GameplayScreen implements Screen {
 
         this.picker.visible = this.state.phase === 'ready' || this.state.phase === 'over';
         this.languageSwitch.visible = this.picker.visible;
+        this.statsButton.visible = this.picker.visible;
 
         switch (this.state.phase) {
             case 'ready':
@@ -375,6 +414,7 @@ export class GameplayScreen implements Screen {
 
     /** Both shot at almost the same time: the bullets meet, and the round is drawn again. */
     private showClash({ round, reactionMs }: Extract<DuelState, { phase: 'clash' }>): void {
+        this.setStats(recordClash(this.stats, reactionMs));
         this.player.setPose('shoot');
         this.opponent.setPose('shoot');
         this.say(() => ({}));
@@ -392,12 +432,14 @@ export class GameplayScreen implements Screen {
         });
     }
 
-    private showResult({ outcome, reactionMs, opponentMs, perfectMs, intent, fooled }: DuelResult): void {
+    private showResult(result: DuelResult): void {
+        const { outcome, reactionMs, opponentMs, perfectMs, intent, fooled } = result;
         // Read before the win is counted: it belongs to the round just played.
         const { voice, critical: canCritical } = this.weapon;
         const fell = this.progress.streak > 0;
         const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS);
         this.setProgress(progress);
+        this.setStats(recordResult(this.stats, result, canCritical));
 
         /** Show the result, and any weapon it earned, under a headline and its detail. */
         const tell = (words: (texts: Texts) => readonly [headline: string, detail: string], color?: number): void =>

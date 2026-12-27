@@ -13,6 +13,7 @@ export type KeyCode =
     | 'KeyW'
     | 'KeyS'
     | 'KeyG'
+    | 'KeyL'
     | 'KeyM';
 
 /**

@@ -1,9 +1,11 @@
 import { Container, Rectangle } from 'pixi.js';
 import type { PointData, Text } from 'pixi.js';
 import { DUEL_COLORS, PICKER_VIEW, SCREEN_CENTER, WEAPONS } from '../config';
-import type { Weapon } from '../config';
+import type { Language, Weapon } from '../config';
 import { createLabel } from '../core/display/Label';
 import { nextWeapon, ownedWeapons } from '../logic/progress';
+import { TEXTS } from '../texts';
+import type { Texts } from '../texts';
 
 /** Shows the weapon in hand, its perk and the next one to earn, with arrows to swap. */
 export class WeaponPicker extends Container {
@@ -21,13 +23,13 @@ export class WeaponPicker extends Container {
         return { direction, label, area: new Rectangle(x - width / 2, nameY - height / 2, width, height) };
     });
 
-    show(weapon: Weapon, wins: number): void {
+    show(weapon: Weapon, wins: number, language: Language): void {
+        const texts = TEXTS[language];
         const next = nextWeapon(wins, WEAPONS);
-        const left = next ? next.winsToUnlock - wins : 0;
 
-        this.nameLabel.text = weapon.name;
-        this.perkLabel.text = describePerk(weapon);
-        this.nextLabel.text = next ? `Next: ${next.name} in ${left} ${left === 1 ? 'win' : 'wins'}` : '';
+        this.nameLabel.text = weapon.name[language];
+        this.perkLabel.text = describePerk(weapon, texts);
+        this.nextLabel.text = next ? texts.nextWeapon(next.name[language], next.winsToUnlock - wins) : '';
         const canSwap = ownedWeapons(wins, WEAPONS).length > 1;
         for (const { label } of this.arrows) label.visible = canSwap;
     }
@@ -46,10 +48,10 @@ export class WeaponPicker extends Container {
 }
 
 /** Written from the numbers, so tuning a weapon can't leave its description behind. */
-function describePerk({ opponentDelayMs, perfectBonusMs, spareShots }: Weapon): string {
+function describePerk({ opponentDelayMs, perfectBonusMs, spareShots }: Weapon, texts: Texts): string {
     const perks: string[] = [];
-    if (opponentDelayMs > 0) perks.push(`Opponent +${opponentDelayMs} ms`);
-    if (perfectBonusMs > 0) perks.push(`Perfect +${perfectBonusMs} ms`);
-    if (spareShots > 0) perks.push(`Forgives ${spareShots} early ${spareShots === 1 ? 'shot' : 'shots'}`);
-    return perks.join(', ') || 'No tricks';
+    if (opponentDelayMs > 0) perks.push(texts.opponentDelay(opponentDelayMs));
+    if (perfectBonusMs > 0) perks.push(texts.perfectBonus(perfectBonusMs));
+    if (spareShots > 0) perks.push(texts.spareShots(spareShots));
+    return perks.join(', ') || texts.noPerk;
 }

@@ -11,6 +11,25 @@ export const GAME_HEIGHT = 1024;
 /** Center of the design resolution — handy for laying out UI. */
 export const SCREEN_CENTER = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
 
+/** Languages the game speaks, in the order the switch lists them. The first is the fallback. */
+export const LANGUAGES = ['en', 'id'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+/** A text in every language. Sentences of the screens themselves are in `texts.ts`. */
+export type Localized = Readonly<Record<Language, string>>;
+
+/** Where the player's own language choice is remembered. */
+export const LANGUAGE_STORAGE_KEY = 'game-shooter:language';
+
+/** Language switch, in design px: its middle, the distance between codes, and its tap area. */
+export const LANGUAGE_VIEW = {
+    // At the side, so a tap in the middle to go again never lands on it.
+    x: GAME_WIDTH - 92,
+    y: 476,
+    gap: 88,
+    tap: { width: 176, height: 104 },
+} as const;
+
 /**
  * Viewport thresholds (in CSS pixels), measured against the *shortest* side
  * so the breakpoint doesn't flip when the device rotates.
@@ -171,10 +190,10 @@ export type FakeSfx = Extract<SfxName, 'rustle' | 'crow' | 'bell' | 'slam'>;
 /** One way to bait an early shot. It never turns the town red: only the real signal does. */
 export interface FakeOutLook {
     readonly id: string;
-    /** Shown as a headline styled like the signal. At most 10 characters. */
-    readonly word?: string;
+    /** Shown as a headline styled like the signal, and spelled much like it. At most 10 characters. */
+    readonly word?: Localized;
     /** Small caption for a noise, so it still works with the sound off. */
-    readonly caption?: string;
+    readonly caption?: Localized;
     /** The opponent jerks toward his gun. */
     readonly feint?: boolean;
     readonly sound?: FakeSfx;
@@ -183,11 +202,11 @@ export interface FakeOutLook {
 /** Every fake-out. Each is equally likely; list one twice to see it more. */
 export const FAKE_OUTS: readonly FakeOutLook[] = [
     { id: 'feint', feint: true, sound: 'rustle' },
-    { id: 'drink', word: 'DRINK!' },
-    { id: 'drat', word: 'DRAT!' },
-    { id: 'crow', caption: 'CAW! CAW!', sound: 'crow' },
-    { id: 'bell', caption: 'DONG!', sound: 'bell' },
-    { id: 'slam', caption: 'SLAM!', sound: 'slam' },
+    { id: 'drink', word: { en: 'DRINK!', id: 'TEBAK!' } },
+    { id: 'drat', word: { en: 'DRAT!', id: 'TOMBAK!' } },
+    { id: 'crow', caption: { en: 'CAW! CAW!', id: 'KAOK! KAOK!' }, sound: 'crow' },
+    { id: 'bell', caption: { en: 'DONG!', id: 'TENG!' }, sound: 'bell' },
+    { id: 'slam', caption: { en: 'SLAM!', id: 'BRAK!' }, sound: 'slam' },
 ];
 
 /**
@@ -236,7 +255,7 @@ export const DUEL: DuelRules = {
 
 /** A stage, plus the hint shown on its first level: two lines of at most 24 characters. */
 export interface StageInfo extends DuelStage {
-    readonly hint?: string;
+    readonly hint?: Localized;
 }
 
 /**
@@ -256,7 +275,10 @@ export const DIFFICULTY: Omit<DifficultyRules, 'stages'> & { readonly stages: re
             yieldChance: 0,
             readMs: 0,
             perfectBonusMs: 0,
-            hint: 'Beware of fakes. Shoot\nonly when it turns red.',
+            hint: {
+                en: 'Beware of fakes. Shoot\nonly when it turns red.',
+                id: 'Awas tipuan. Tembak\nhanya saat layar merah.',
+            },
         },
         {
             fromLevel: 5,
@@ -265,7 +287,10 @@ export const DIFFICULTY: Omit<DifficultyRules, 'stages'> & { readonly stages: re
             yieldChance: 0.25,
             readMs: 120,
             perfectBonusMs: 60,
-            hint: 'Hands up, or a badge?\nThen hold your fire.',
+            hint: {
+                en: 'Hands up, or a badge?\nThen hold your fire.',
+                id: 'Angkat tangan? Lencana?\nTahan tembakanmu.',
+            },
         },
         { fromLevel: 7, fakesMin: 0, fakesMax: 2, yieldChance: 0.25, readMs: 120, perfectBonusMs: 60 },
     ],
@@ -419,7 +444,7 @@ export interface ShotVoice {
 /** A weapon the player can carry: its rules, plus how it looks and sounds. */
 export interface Weapon extends WeaponRules {
     /** Shown in the picker and when unlocked. At most 12 characters. */
-    readonly name: string;
+    readonly name: Localized;
     /** Gunslinger sheet holding this weapon. */
     readonly sheet: keyof typeof ASSETS;
     /** Its muzzle on that sheet, measured like `FRAME.muzzle`. */
@@ -437,7 +462,7 @@ export interface Weapon extends WeaponRules {
 export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
     {
         id: 'revolver',
-        name: 'REVOLVER',
+        name: { en: 'REVOLVER', id: 'REVOLVER' },
         winsToUnlock: 0,
         opponentDelayMs: 0,
         perfectBonusMs: 0,
@@ -449,7 +474,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
     },
     {
         id: 'rifle',
-        name: 'RIFLE',
+        name: { en: 'RIFLE', id: 'SENAPAN' },
         winsToUnlock: 2,
         opponentDelayMs: 40,
         perfectBonusMs: 0,
@@ -461,7 +486,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
     },
     {
         id: 'shotgun',
-        name: 'SHOTGUN',
+        name: { en: 'SHOTGUN', id: 'SHOTGUN' },
         winsToUnlock: 5,
         opponentDelayMs: 0,
         perfectBonusMs: 0,
@@ -473,7 +498,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
     },
     {
         id: 'golden',
-        name: 'GOLDEN GUN',
+        name: { en: 'GOLDEN GUN', id: 'PISTOL EMAS' },
         winsToUnlock: 10,
         opponentDelayMs: 60,
         perfectBonusMs: 40,

@@ -1,11 +1,12 @@
 import { Container, Graphics } from 'pixi.js';
-import type { PointData } from 'pixi.js';
+import type { PointData, Text } from 'pixi.js';
 import { COLORS, PIXEL, SCREEN_CENTER, SHOT_COLORS } from '../config';
 import { createColorBackground } from '../core/display/Background';
 import { createLabel } from '../core/display/Label';
 import { snapPixel } from '../core/display/pixel';
 import type { Component } from '../core/entities/Component';
 import type { Responsive } from '../core/responsive/Responsive';
+import type { Texts } from '../texts';
 
 /** Sizes of the aiming mark as it snaps shut on the head, in art pixels from its middle. */
 const CLOSING = [40, 30, 22, 17] as const;
@@ -22,19 +23,26 @@ export class CriticalShot implements Component {
     readonly cover: Graphics;
     readonly mark = new Graphics();
     readonly title = new Container();
+    private readonly headline: Text;
+    private readonly detail: Text;
     private elapsed = 0;
 
     constructor(responsive: Responsive) {
         this.cover = createColorBackground(COLORS.ink, responsive);
 
-        const headline = createLabel('HEADSHOT!', { fontSize: 72, fill: COLORS.white });
-        headline.position.set(SCREEN_CENTER.x, 200);
-        const detail = createLabel('CRITICAL HIT', { fontSize: 48, fill: SHOT_COLORS.critical });
-        detail.position.set(SCREEN_CENTER.x, 288);
-        for (const label of [headline, detail]) label.anchor.set(0.5);
-        this.title.addChild(headline, detail);
+        this.headline = createLabel('', { fontSize: 72, fill: COLORS.white });
+        this.headline.position.set(SCREEN_CENTER.x, 200);
+        this.detail = createLabel('', { fontSize: 48, fill: SHOT_COLORS.critical });
+        this.detail.position.set(SCREEN_CENTER.x, 288);
+        for (const label of [this.headline, this.detail]) label.anchor.set(0.5);
+        this.title.addChild(this.headline, this.detail);
 
         this.end();
+    }
+
+    setText({ headshot, critical }: Texts): void {
+        this.headline.text = headshot;
+        this.detail.text = critical;
     }
 
     /** True while the screen is black. */

@@ -1,4 +1,5 @@
-import { PROGRESS_STORAGE_KEY, WEAPONS } from './config';
+import { LANGUAGES, LANGUAGE_STORAGE_KEY, PROGRESS_STORAGE_KEY, WEAPONS } from './config';
+import type { Language } from './config';
 import { ownedWeapons, weaponById } from './logic/progress';
 import type { Progress } from './logic/progress';
 
@@ -23,6 +24,32 @@ export function saveProgress(progress: Progress): void {
         localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
     } catch {
         // Progress still lasts until the page closes.
+    }
+}
+
+/** The language the player picked, or else the first one their browser asks for that the game speaks. */
+export function loadLanguage(): Language {
+    let saved: string | null = null;
+    try {
+        saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    } catch {
+        // No storage (private mode): go by the browser.
+    }
+
+    for (const wanted of [saved, ...navigator.languages]) {
+        // 'id-ID' is Indonesian too.
+        const code = wanted?.toLowerCase().split('-')[0];
+        const language = LANGUAGES.find((known) => known === code);
+        if (language) return language;
+    }
+    return LANGUAGES[0];
+}
+
+export function saveLanguage(language: Language): void {
+    try {
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    } catch {
+        // The choice still lasts until the page closes.
     }
 }
 

@@ -59,9 +59,10 @@ src/game/
 │   ├── ShotEffects.ts     A whole revolver shot: fire(), hit(), step(dt) — start here
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
 │   └── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
-├── display/               Game-specific display objects (Gunfighter, WeaponPicker)
+├── display/               Game-specific display objects (Gunfighter, WeaponPicker, LanguageSwitch)
 ├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts)
-├── store.ts               Saved progress (localStorage), checked on load
+├── store.ts               Saved progress and language (localStorage), checked on load
+├── texts.ts               Every sentence on screen, in every language
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
 │   └── DesignGuideline.ts Responsive guideline: design area, letterbox, breakpoint badge (toggle G)
 └── screens/               The game's screens — most work happens here
@@ -183,6 +184,19 @@ The bundled art is pixel art drawn at 1x in the `COLORS` palette and scaled by
 `createTextureBackground(texture, responsive, 1, PIXEL)`. `gunslinger.png` faces
 right, `outlaw.png` and `lawman.png` face left; each is a row of `POSES` (the two opponents
 add `OPPONENT_POSES`), shown through `src/game/display/Gunfighter.ts` (`setPose()`, `muzzle`, origin at the feet).
+
+## Languages
+
+The game speaks English and Indonesian (`LANGUAGES` in `config.ts`). It starts in the player's saved choice,
+else the browser's language, else English. The `EN ID` switch or `L` changes it between rounds.
+
+- Never write a sentence in a screen: add it to `Texts` in `src/game/texts.ts` and show it with `say()`,
+  which can repeat it when the language changes. Text that belongs to a `config.ts` entry (weapon names,
+  fake-out words, stage hints) is `Localized` there. A missing translation is a type error.
+- Nothing wraps, so keep to the line lengths noted in `texts.ts`.
+- Fake-out words must look like that language's signal: `DRAW!` / `DRAT!`, `TEMBAK!` / `TOMBAK!`.
+- To add a language, extend `LANGUAGES` and fill in what the type-check reports. Check first that the bundled font has
+  its letters, and widen `LANGUAGE_VIEW.tap`.
 
 ## Shot feel
 

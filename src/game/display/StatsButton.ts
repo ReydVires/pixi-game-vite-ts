@@ -1,9 +1,10 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Rectangle } from 'pixi.js';
 import type { PointData } from 'pixi.js';
-import { COLORS, DUEL_COLORS, PIXEL, STATS_VIEW } from '../config';
+import { COLORS, DUEL_COLORS, STATS_VIEW } from '../config';
 import type { Language } from '../config';
 import { createLabel } from '../core/display/Label';
 import { TEXTS } from '../texts';
+import { createBoard } from './board';
 
 /** The sign on the saloon wall that opens the statistics. */
 export class StatsButton extends Container {
@@ -13,13 +14,8 @@ export class StatsButton extends Container {
         super();
         const { x, y, width, height } = STATS_VIEW.button;
         this.position.set(x, y);
-        const board = new Graphics()
-            .rect(-width / 2, -height / 2, width, height)
-            .fill(COLORS.ink)
-            .rect(-width / 2 + PIXEL, -height / 2 + PIXEL, width - PIXEL * 2, height - PIXEL * 2)
-            .fill(COLORS.brown);
         this.text.anchor.set(0.5);
-        this.addChild(board, this.text);
+        this.addChild(createBoard(width, height, COLORS.brown), this.text);
     }
 
     show(language: Language): void {

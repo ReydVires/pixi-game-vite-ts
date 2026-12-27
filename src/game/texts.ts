@@ -16,10 +16,13 @@ export type StatId = (typeof STAT_SECTIONS)[number]['rows'][number];
  *
  * The pixel font is wide and nothing wraps, so mind the longest line that fits
  * across the screen: 10 characters in a headline, 24 in a detail or banner line,
- * and 32 in a prompt, the status, or the weapon picker.
+ * 22 in a prompt, and 29 in the weapon picker, all perks together.
  */
 export interface Texts {
-    readonly status: (level: number, best: number, wins: number) => string;
+    /** Names on the scoreboard, at most 9 characters. `wins` is on the next weapon's poster too: at most 6. */
+    readonly level: string;
+    readonly best: string;
+    readonly wins: string;
     /** Shown while the sound is off, with the key that brings it back. At most 10 characters. */
     readonly muted: string;
 
@@ -56,7 +59,6 @@ export interface Texts {
     readonly sparedOutlawDetail: string;
     readonly wrongedLawmanDetail: string;
     readonly wrongedOutlawDetail: string;
-    readonly newWeapon: (name: string) => string;
 
     // Prompts, at the bottom
     readonly start: string;
@@ -64,11 +66,19 @@ export interface Texts {
     readonly clashPrompt: string;
 
     // Weapon picker
-    readonly nextWeapon: (name: string, wins: number) => string;
     readonly opponentDelay: (ms: number) => string;
     readonly perfectBonus: (ms: number) => string;
     readonly spareShots: (count: number) => string;
     readonly noPerk: string;
+
+    // Weapon rewards
+    /** Over the next weapon to earn, at most 11 characters. */
+    readonly nextWeapon: string;
+    /** Over a weapon just earned, at most 29 characters. */
+    readonly newWeapon: string;
+    /** `opponentDelay` and `perfectBonus` spelled out, at most 29 characters each. */
+    readonly opponentSlower: (ms: number) => string;
+    readonly perfectEasier: (ms: number) => string;
 
     readonly stats: {
         /** At most 9 characters. */
@@ -83,7 +93,9 @@ export interface Texts {
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
     en: {
-        status: (level, best, wins) => `LEVEL ${level}  BEST ${best}  WINS ${wins}`,
+        level: 'LEVEL',
+        best: 'BEST',
+        wins: 'WINS',
         muted: 'MUTED [M]',
 
         title: 'QUICK DRAW',
@@ -115,17 +127,20 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
         sparedOutlawDetail: 'He gave up.\nYou held your fire.',
         wrongedLawmanDetail: 'You shot a lawman.',
         wrongedOutlawDetail: 'He had given up.',
-        newWeapon: (name) => `NEW WEAPON: ${name}`,
 
         start: 'Tap or Space to start',
-        again: 'Tap or Space to duel again',
+        again: 'Tap or Space to duel',
         clashPrompt: 'Nobody hit. Get ready!',
 
-        nextWeapon: (name, wins) => `Next: ${name} in ${wins} ${wins === 1 ? 'win' : 'wins'}`,
-        opponentDelay: (ms) => `Opponent +${ms} ms`,
-        perfectBonus: (ms) => `Perfect +${ms} ms`,
+        opponentDelay: (ms) => `Opponent +${ms}ms`,
+        perfectBonus: (ms) => `Perfect +${ms}ms`,
         spareShots: (count) => `Forgives ${count} early ${count === 1 ? 'shot' : 'shots'}`,
         noPerk: 'No tricks',
+
+        nextWeapon: 'NEXT WEAPON',
+        newWeapon: 'NEW WEAPON! SWAP WITH < >',
+        opponentSlower: (ms) => `Opponent shoots ${ms} ms later`,
+        perfectEasier: (ms) => `Perfect limit +${ms} ms`,
 
         stats: {
             button: 'STATS',
@@ -151,7 +166,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
         },
     },
     id: {
-        status: (level, best, wins) => `LEVEL ${level}  REKOR ${best}  MENANG ${wins}`,
+        level: 'LEVEL',
+        best: 'REKOR',
+        wins: 'MENANG',
         muted: 'SENYAP [M]',
 
         title: 'ADU CEPAT',
@@ -183,17 +200,20 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
         sparedOutlawDetail: 'Dia menyerah.\nKamu menahan tembakan.',
         wrongedLawmanDetail: 'Kamu menembak sheriff.',
         wrongedOutlawDetail: 'Dia sudah menyerah.',
-        newWeapon: (name) => `DAPAT ${name}!`,
 
-        start: 'Ketuk/Spasi untuk mulai',
-        again: 'Ketuk/Spasi untuk duel lagi',
-        clashPrompt: 'Tak ada yang kena. Siap-siap!',
+        start: 'Ketuk/Spasi: mulai',
+        again: 'Ketuk/Spasi: duel lagi',
+        clashPrompt: 'Meleset! Siap-siap!',
 
-        nextWeapon: (name, wins) => `${name}: ${wins} menang lagi`,
-        opponentDelay: (ms) => `Lawan +${ms} ms`,
-        perfectBonus: (ms) => `Sempurna +${ms} ms`,
+        opponentDelay: (ms) => `Lawan +${ms}ms`,
+        perfectBonus: (ms) => `Sempurna +${ms}ms`,
         spareShots: (count) => `Maafkan ${count} tembakan dini`,
         noPerk: 'Tanpa keistimewaan',
+
+        nextWeapon: 'BERIKUTNYA',
+        newWeapon: 'SENJATA BARU! GANTI: < >',
+        opponentSlower: (ms) => `Lawan ${ms} ms lebih lambat`,
+        perfectEasier: (ms) => `Batas sempurna +${ms} ms`,
 
         stats: {
             button: 'STATISTIK',

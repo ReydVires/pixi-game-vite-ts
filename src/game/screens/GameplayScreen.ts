@@ -30,6 +30,10 @@ import type { Screen, ScreenContext } from '../core/screens/Screen';
 import { Gunfighter } from '../display/Gunfighter';
 import type { GunfighterSheet } from '../display/Gunfighter';
 import { LanguageSwitch } from '../display/LanguageSwitch';
+import { NewWeaponCard } from '../display/NewWeaponCard';
+import { NextWeaponPoster } from '../display/NextWeaponPoster';
+import { PromptButton } from '../display/PromptButton';
+import { Scoreboard } from '../display/Scoreboard';
 import { StatsButton } from '../display/StatsButton';
 import { StatsDialog } from '../display/StatsDialog';
 import { WeaponPicker } from '../display/WeaponPicker';
@@ -91,11 +95,13 @@ export class GameplayScreen implements Screen {
     private hud: Container;
     private headline: Text;
     private detail: Text;
-    private prompt: Text;
-    private status: Text;
+    private prompt: PromptButton;
+    private scoreboard: Scoreboard;
     private banner: Text;
     private mute: Text;
     private picker: WeaponPicker;
+    private poster: NextWeaponPoster;
+    private newWeapon: NewWeaponCard;
     private languageSwitch: LanguageSwitch;
     private statsButton: StatsButton;
     /** While it is open, only its own controls and the mute key work. */
@@ -132,28 +138,27 @@ export class GameplayScreen implements Screen {
 
         // Kept in the plain sky, above the sun and the shop signs.
         this.headline = createLabel('', { fontSize: 72 });
-        this.headline.position.set(SCREEN_CENTER.x, 88);
-        this.detail = createLabel('', { fontSize: 32, lineHeight: 48 });
-        this.detail.position.set(SCREEN_CENTER.x, 200);
-        this.prompt = createLabel('', { fontSize: 24 });
-        this.prompt.position.set(SCREEN_CENTER.x, 1002);
-        this.status = createLabel('', { fontSize: 24 });
-        this.status.position.set(SCREEN_CENTER.x, 28);
+        this.headline.position.set(SCREEN_CENTER.x, 144);
+        // Hangs from its first line, so the gap to the headline is the same for one line or three.
+        this.detail = createLabel('', { fontSize: 32, lineHeight: 44 });
+        this.detail.anchor.set(0.5, 0);
+        this.detail.position.set(SCREEN_CENTER.x, 194);
         this.banner = createLabel('', { fontSize: 32, fill: DUEL_COLORS.signal });
-        this.banner.position.set(SCREEN_CENTER.x, 296);
+        this.banner.position.set(SCREEN_CENTER.x, 308);
         this.mute = createLabel('', { fontSize: 24 });
         this.mute.anchor.set(1, 0.5);
-        // On the jail wall, clear of the status line, which fills the top edge.
+        // On the jail wall, clear of the scoreboard, which fills the top edge.
         this.mute.position.set(GAME_WIDTH - 16, 520);
-        for (const label of [this.headline, this.detail, this.prompt, this.status, this.banner]) {
-            label.anchor.set(0.5);
-            this.hud.addChild(label);
-        }
-        this.hud.addChild(this.mute);
+        for (const label of [this.headline, this.banner]) label.anchor.set(0.5);
+        this.scoreboard = new Scoreboard();
+        this.prompt = new PromptButton();
+        this.hud.addChild(this.scoreboard, this.headline, this.detail, this.prompt, this.banner, this.mute);
         this.picker = new WeaponPicker();
         this.languageSwitch = new LanguageSwitch();
         this.statsButton = new StatsButton();
-        this.hud.addChild(this.picker, this.languageSwitch, this.statsButton);
+        this.poster = new NextWeaponPoster();
+        this.newWeapon = new NewWeaponCard();
+        this.hud.addChild(this.picker, this.languageSwitch, this.statsButton, this.poster, this.newWeapon);
 
         // Event timestamps share performance.now()'s clock and mark the press
         // itself, so reaction times aren't rounded up to the next frame.
@@ -212,6 +217,10 @@ export class GameplayScreen implements Screen {
         if (this.effects.frozen) this.critical.update(dt);
         else this.critical.end();
         this.hud.visible = !this.critical.active;
+        if (this.hud.visible) {
+            this.prompt.update(dt);
+            this.newWeapon.update(dt);
+        }
         this.statsDialog.update(dt);
     }
 
@@ -282,6 +291,7 @@ export class GameplayScreen implements Screen {
         this.statsButton.show(language);
         this.critical.setText(TEXTS[language]);
         this.showProgress();
+        this.newWeapon.setLanguage(language);
         this.showMute();
         this.showMessage();
     }
@@ -304,8 +314,9 @@ export class GameplayScreen implements Screen {
     }
 
     private showProgress(): void {
-        const { wins, bestLevel } = this.progress;
-        this.status.text = TEXTS[this.language].status(levelOf(this.progress), bestLevel, wins);
+        const { wins } = this.progress;
+        this.scoreboard.show(this.progress, this.language);
+        this.poster.show(wins, this.language);
         this.picker.show(this.weapon, wins, this.language);
     }
 
@@ -372,6 +383,9 @@ export class GameplayScreen implements Screen {
         this.picker.visible = this.state.phase === 'ready' || this.state.phase === 'over';
         this.languageSwitch.visible = this.picker.visible;
         this.statsButton.visible = this.picker.visible;
+        this.poster.toggle(this.picker.visible);
+        // `showResult` puts it up when the win earned a weapon.
+        this.newWeapon.present(null, this.language);
 
         switch (this.state.phase) {
             case 'ready':
@@ -454,12 +468,11 @@ export class GameplayScreen implements Screen {
         this.setProgress(progress);
         this.setStats(recordResult(this.stats, result, canCritical));
 
-        /** Show the result, and any weapon it earned, under a headline and its detail. */
+        /** Show the result as a headline and its detail. */
         const tell = (words: (texts: Texts) => readonly [headline: string, detail: string], color?: number): void =>
-            this.say((texts, language) => {
+            this.say((texts) => {
                 const [headline, detail] = words(texts);
-                const banner = unlocked ? texts.newWeapon(unlocked.name[language]) : '';
-                return { headline, detail, prompt: texts.again, banner };
+                return { headline, detail, prompt: texts.again };
             }, color);
         const times = (texts: Texts): string => formatTimes(texts, reactionMs, opponentMs);
         const fallen = ({ backToStart }: Texts): string => (fell ? `\n${backToStart}` : '');
@@ -471,7 +484,8 @@ export class GameplayScreen implements Screen {
                 break;
             case 'win':
                 this.shoot(this.player, this.opponent, true, voice);
-                tell((t) => [t.win, `${times(t)}\n${t.perfectLimit(perfectMs)}`]);
+                // The card of a new weapon needs the room of the last line.
+                tell((t) => [t.win, unlocked ? times(t) : `${times(t)}\n${t.perfectLimit(perfectMs)}`]);
                 break;
             case 'lose':
                 this.shoot(this.opponent, this.player, true);
@@ -496,6 +510,8 @@ export class GameplayScreen implements Screen {
                 break;
         }
 
+        this.poster.toggle(!unlocked);
+        this.newWeapon.present(unlocked, this.language);
         if (unlocked) this.audio.play(SFX.unlock);
     }
 
@@ -541,7 +557,8 @@ export class GameplayScreen implements Screen {
         const { headline = '', detail = '', prompt = '', banner = '' } = this.message(TEXTS[this.language], this.language);
         this.headline.text = headline;
         this.detail.text = detail;
-        this.prompt.text = prompt;
+        // Between rounds a tap goes on; during a clash there is nothing to press.
+        this.prompt.show(prompt, this.picker.visible);
         this.banner.text = banner;
     }
 }

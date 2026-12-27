@@ -1,6 +1,6 @@
 {
-    "name": "pixi-game-template",
-    "description": "A 2D game template built with PixiJS v8, TypeScript and Vite.",
+    "name": "quick-draw-game",
+    "description": "A 2D game built with PixiJS v8, TypeScript and Vite.",
     "version": "1.4.0",
     "packageManager": "yarn@1.22.22",
     "license": "MIT",

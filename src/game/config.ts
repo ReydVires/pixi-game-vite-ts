@@ -256,6 +256,7 @@ export const DUEL: DuelRules = {
     // `DIFFICULTY.stages` sets these along with its twists.
     readMs: 0,
     readPerfectMs: 0,
+    clashEnabled: true,
     // Shots this close together meet in mid-air and the round is drawn again.
     // Halved by each clash in a row: 25, 12.5, 6.25...
     clashMs: 25,
@@ -491,7 +492,8 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslinger',
         muzzle: FRAME.muzzle,
         voice: { shot: 'gunshot', ready: 'ready', kick: 1 },
-        critical: true,
+        critical: false,
+        clash: true,
     },
     {
         id: 'rifle',
@@ -503,7 +505,8 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerRifle',
         muzzle: { x: 25, y: 51 },
         voice: { shot: 'rifleShot', ready: 'rifleReady', kick: 1.2, special: 'trail' },
-        critical: false,
+        critical: true,
+        clash: false,
     },
     {
         id: 'shotgun',
@@ -515,7 +518,8 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         sheet: 'gunslingerShotgun',
         muzzle: { x: 19, y: 35 },
         voice: { shot: 'shotgunShot', ready: 'shotgunReady', kick: 1.7, special: 'push' },
-        critical: false,
+        critical: true,
+        clash: false,
     },
     {
         id: 'golden',
@@ -528,6 +532,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         muzzle: { x: 27, y: 60 },
         voice: { shot: 'goldenShot', ready: 'ready', kick: 1.3, special: 'coins' },
         critical: true,
+        clash: true,
     },
 ];
 

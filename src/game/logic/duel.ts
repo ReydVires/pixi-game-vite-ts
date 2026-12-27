@@ -55,6 +55,8 @@ export interface DuelRules {
      */
     readonly readMs: number;
     readonly readPerfectMs: number;
+    /** Whether this weapon can enter the bullet-clash redraw. */
+    readonly clashEnabled: boolean;
     /** Shots at most this far apart clash, whoever was first. `0` allows only an exact tie. */
     readonly clashMs: number;
     /** Each clash in a row multiplies `clashMs` by this, so a round can't go on forever. */
@@ -194,7 +196,8 @@ export function tickDuel(
         const elapsed = now - state.drawnAt;
         if (state.round.intent !== 'shoot') return elapsed >= rules.holdMs ? finish(now, 'spared', state.round) : state;
         // Until the window closes, a shot just behind the opponent's can still meet it.
-        if (elapsed > state.round.opponentMs + clashWindow(state.round, rules)) return finish(now, 'lose', state.round);
+        const lossAfter = state.round.opponentMs + (rules.clashEnabled ? clashWindow(state.round, rules) : 0);
+        if (elapsed > lossAfter) return finish(now, 'lose', state.round);
     }
     if (state.phase === 'clash' && now - state.clashedAt >= rules.clashShowMs) {
         return startRedraw(state, now, rules, rng);
@@ -226,7 +229,7 @@ export function pressTrigger(
             const behindMs = reactionMs - round.opponentMs;
             // A perfect shot always wins outright, however close the opponent was.
             if (behindMs < 0 && reactionMs <= round.perfectMs) return finish(now, 'perfect', round, reactionMs);
-            if (Math.abs(behindMs) <= clashWindow(round, rules)) {
+            if (rules.clashEnabled && Math.abs(behindMs) <= clashWindow(round, rules)) {
                 return { phase: 'clash', round, clashedAt: now, reactionMs, spareShots: state.spareShots };
             }
             return finish(now, behindMs < 0 ? 'win' : 'lose', round, reactionMs);

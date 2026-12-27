@@ -15,6 +15,8 @@ export interface WeaponRules {
     readonly perfectBonusMs: number;
     /** Early shots forgiven each round before one is a foul. */
     readonly spareShots: number;
+    /** Whether this weapon can create a bullet clash. */
+    readonly clash: boolean;
 }
 
 /** How the opponent speeds up as the level rises. */
@@ -86,6 +88,7 @@ export function rulesFor(
         readMs,
         readPerfectMs,
         spareShots: base.spareShots + weapon.spareShots,
+        clashEnabled: weapon.clash,
         fakesMin: stage?.fakesMin ?? base.fakesMin,
         fakesMax: stage?.fakesMax ?? base.fakesMax,
         yieldChance: stage?.yieldChance ?? base.yieldChance,

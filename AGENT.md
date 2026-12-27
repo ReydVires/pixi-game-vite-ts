@@ -222,7 +222,9 @@ it is 0 during the freeze on a hit. The container given to it is shaken, so it m
 at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `config.ts`.
 
 - `clash(muzzle, rival, voice, onMeet)` fires both guns: `BulletClash` flies the bullets together in slow
-  motion, then come the sparks, shockwave and clang. Tuned by `SHOT_FEEL.clash`.
+  motion, then come the sparks, shockwave and clang. Tuned by `SHOT_FEEL.clash`. Bullet clashes are
+  weapon capability, not a critical: `Weapon.clash` is enabled for the revolver and golden gun and
+  disabled for rifle and shotgun.
 - `ShotVoice.shot` and `ShotVoice.ready` name the weapon's own firing and readying sounds in `sfx.ts`.
 - `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
   (shotgun, `KnockBack`) or `coins` (golden gun, `Coins`).

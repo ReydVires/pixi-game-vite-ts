@@ -1,5 +1,15 @@
 import type { Language } from './config';
 
+/** What the statistics dialog lists, top to bottom. */
+export const STAT_SECTIONS = [
+    { id: 'record', rows: ['wins', 'losses', 'longestStreak', 'streak'] },
+    { id: 'shooting', rows: ['bestReaction', 'perfects', 'criticals', 'clashes'] },
+    { id: 'honor', rows: ['outlawsSpared', 'lawmenSpared', 'disgraces', 'lawmenShot'] },
+    { id: 'losses', rows: ['tooSlow', 'early', 'fooled'] },
+] as const;
+export type StatSectionId = (typeof STAT_SECTIONS)[number]['id'];
+export type StatId = (typeof STAT_SECTIONS)[number]['rows'][number];
+
 /**
  * Every sentence the game shows, except what belongs to an entry in `config.ts`
  * (weapon names, fake-outs and stage hints), which is translated right there.
@@ -59,6 +69,16 @@ export interface Texts {
     readonly perfectBonus: (ms: number) => string;
     readonly spareShots: (count: number) => string;
     readonly noPerk: string;
+
+    readonly stats: {
+        /** At most 9 characters. */
+        readonly button: string;
+        /** At most 12 characters. */
+        readonly title: string;
+        readonly sections: Readonly<Record<StatSectionId, string>>;
+        /** At most 18 characters, which leaves room for the number. */
+        readonly rows: Readonly<Record<StatId, string>>;
+    };
 }
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
@@ -106,6 +126,29 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
         perfectBonus: (ms) => `Perfect +${ms} ms`,
         spareShots: (count) => `Forgives ${count} early ${count === 1 ? 'shot' : 'shots'}`,
         noPerk: 'No tricks',
+
+        stats: {
+            button: 'STATS',
+            title: 'STATISTICS',
+            sections: { record: 'RECORD', shooting: 'SHOOTING', honor: 'HONOR', losses: 'HOW YOU LOST' },
+            rows: {
+                wins: 'Wins',
+                losses: 'Losses',
+                longestStreak: 'Longest streak',
+                streak: 'Current streak',
+                bestReaction: 'Best reaction',
+                perfects: 'Perfect shots',
+                criticals: 'Critical hits',
+                clashes: 'Bullet clashes',
+                outlawsSpared: 'Outlaws spared',
+                lawmenSpared: 'Lawmen spared',
+                disgraces: 'Disgraces',
+                lawmenShot: 'Lawmen shot',
+                tooSlow: 'Too slow',
+                early: 'Drew too early',
+                fooled: 'Fell for a fake',
+            },
+        },
     },
     id: {
         status: (level, best, wins) => `LEVEL ${level}  REKOR ${best}  MENANG ${wins}`,
@@ -151,5 +194,28 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
         perfectBonus: (ms) => `Sempurna +${ms} ms`,
         spareShots: (count) => `Maafkan ${count} tembakan dini`,
         noPerk: 'Tanpa keistimewaan',
+
+        stats: {
+            button: 'STATISTIK',
+            title: 'STATISTIK',
+            sections: { record: 'CATATAN', shooting: 'TEMBAKAN', honor: 'KEHORMATAN', losses: 'SEBAB KALAH' },
+            rows: {
+                wins: 'Menang',
+                losses: 'Kalah',
+                longestStreak: 'Beruntun terbanyak',
+                streak: 'Beruntun saat ini',
+                bestReaction: 'Reaksi terbaik',
+                perfects: 'Tembakan sempurna',
+                criticals: 'Tembakan kritis',
+                clashes: 'Peluru bentrok',
+                outlawsSpared: 'Bandit diampuni',
+                lawmenSpared: 'Sheriff diampuni',
+                disgraces: 'Aksi memalukan',
+                lawmenShot: 'Sheriff ditembak',
+                tooSlow: 'Terlalu lambat',
+                early: 'Terlalu dini',
+                fooled: 'Kena tipu',
+            },
+        },
     },
 };

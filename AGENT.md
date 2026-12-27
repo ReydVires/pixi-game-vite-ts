@@ -59,9 +59,9 @@ src/game/
 │   ├── ShotEffects.ts     A whole revolver shot: fire(), hit(), step(dt) — start here
 │   ├── MuzzleFlash.ts, Sparks.ts, Shake.ts, Flash.ts   Its parts
 │   └── TownDrift.ts       Tumbleweeds, paper and dust blowing through town
-├── display/               Game-specific display objects (Gunfighter, WeaponPicker, LanguageSwitch)
-├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts)
-├── store.ts               Saved progress and language (localStorage), checked on load
+├── display/               Game-specific display objects (Gunfighter, WeaponPicker, LanguageSwitch, StatsButton, StatsDialog)
+├── logic/                 Pure game rules, no Pixi (duel.ts, progress.ts, stats.ts)
+├── store.ts               Saved progress, statistics and language (localStorage), checked on load
 ├── texts.ts               Every sentence on screen, in every language
 ├── dev/                   Dev-only tooling, tree-shaken out of prod builds
 │   └── DesignGuideline.ts Responsive guideline: design area, letterbox, breakpoint badge (toggle G)
@@ -161,6 +161,10 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   back to level 1. Total wins never drop and unlock `WEAPONS`, whose perks bend the round's
   rules. `store.ts` saves progress. Weapons are swapped between rounds with the arrow keys
   or the picker's arrows; mid-duel every tap is a shot.
+- **Statistics:** `src/game/logic/stats.ts` counts every finished round and clash, and `store.ts` saves it.
+  Wins and streaks come from `Progress`. `StatsDialog` (the sign on the saloon wall, or `S`) opens between
+  rounds only and takes all input but mute. To add a number, count it in `Stats`, read it in `loadStats`, then list it in
+  `STAT_SECTIONS` in `texts.ts`; the type-check reports the rest.
 - `DIFFICULTY.stages` adds twists as the level rises. **Fake-outs** (`FAKE_OUTS`) play before the
   signal and never tint the town: only the real signal turns it red. **Yielding opponents**
   surrender or show a badge on the signal: holding fire for `holdMs` wins (`spared`), shooting

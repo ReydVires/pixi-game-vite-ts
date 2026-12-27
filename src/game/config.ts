@@ -299,6 +299,9 @@ export const DIFFICULTY: Omit<DifficultyRules, 'stages'> & { readonly stages: re
 /** Where wins, level and weapon are remembered. Bump the version if the shape changes. */
 export const PROGRESS_STORAGE_KEY = 'game-shooter:progress:v1';
 
+/** Where the statistics are remembered. Bump the version if the shape changes. */
+export const STATS_STORAGE_KEY = 'game-shooter:stats:v1';
+
 /** Duel colors, by role. */
 export const DUEL_COLORS = {
     signal: COLORS.gold,
@@ -517,6 +520,25 @@ export const PICKER_VIEW = {
     nextY: 968,
     arrowOffsetX: 288,
     arrowTap: { width: 160, height: 104 },
+} as const;
+
+/** Statistics button and dialog, in design px. */
+export const STATS_VIEW = {
+    /** On the saloon wall, level with the language switch and as far from a tap in the middle. */
+    button: { x: 122, y: 476, width: 232, height: 56, tapHeight: 104 },
+    /** Darkness laid over the town behind the dialog, 0..1. */
+    dim: 0.7,
+    panel: { x: 32, y: 112, width: 704, height: 800 },
+    titleY: 172,
+    close: { x: 684, y: 168, tap: 96 },
+    /** The window the list scrolls behind. It fits 25 characters: a name, a gap and its number. */
+    list: { x: 60, y: 224, width: 612, height: 656 },
+    barX: 692,
+    rowHeight: 48,
+    headerHeight: 72,
+    /** How long the list glides on after a flick, and how late a release still counts as one, in ms. */
+    glideMs: 325,
+    flickMs: 60,
 } as const;
 
 /** Bundled text face. The preloader loads it before any label is created. */

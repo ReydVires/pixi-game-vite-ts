@@ -108,7 +108,7 @@ export const AUDIO_SETTINGS = {
  * only on the time waited so far, never on when the signal is due.
  */
 export const SUSPENSE = {
-    wind: { level: 0.6, fadeMs: 1500 },
+    wind: { level: 0.35, fadeMs: 1500 },
     /** The drone swells over the longest plain wait. */
     dread: { level: 1, fadeMs: 4000 },
     /** It starts once the gun is ready, then speeds up from the first gap to the last over `rampMs`. */

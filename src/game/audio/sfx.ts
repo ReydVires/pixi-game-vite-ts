@@ -8,6 +8,9 @@ import { drone, noise, tone, wind } from '../core/audio/synth';
  */
 export const SFX = {
     gunshot: 'gunshot',
+    rifleShot: 'rifleShot',
+    shotgunShot: 'shotgunShot',
+    goldenShot: 'goldenShot',
     hit: 'hit',
     headshot: 'headshot',
     clang: 'clang',
@@ -21,6 +24,8 @@ export const SFX = {
     gunDrop: 'gunDrop',
     badge: 'badge',
     ready: 'ready',
+    rifleReady: 'rifleReady',
+    shotgunReady: 'shotgunReady',
     click: 'click',
     heartbeat: 'heartbeat',
 } as const;
@@ -42,6 +47,47 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
         // The echoes, each duller and quieter than the last.
         noise(ctx, out, { ms: 600, cutoff: 1500, cutoffTo: 300, gain: 0.3 * volume, rate, delay: 150 });
         noise(ctx, out, { ms: 800, cutoff: 1000, cutoffTo: 200, gain: 0.2 * volume, rate, delay: 330 });
+    },
+
+    /** A rifle: a whip-thin crack with hardly any boom, then the bullet whining off down the valley. */
+    [SFX.rifleShot]: (ctx, out, { volume, rate }) => {
+        noise(ctx, out, { ms: 45, cutoff: 14000, cutoffTo: 5000, gain: 0.75 * volume, rate });
+        tone(ctx, out, { wave: 'square', freq: 2400, freqTo: 260, ms: 60, attack: 0.001, gain: 0.22 * volume, rate });
+        tone(ctx, out, { wave: 'sine', freq: 230, freqTo: 80, ms: 130, attack: 0.002, gain: 0.35 * volume, rate });
+
+        tone(ctx, out, { wave: 'triangle', freq: 3400, freqTo: 850, ms: 620, attack: 0.03, gain: 0.09 * volume, rate, delay: 40 });
+
+        // Sharp slaps far apart: the shot carries a long way.
+        for (const [delay, level] of [[260, 0.3], [560, 0.17], [900, 0.09]]) {
+            noise(ctx, out, { ms: 260, cutoff: 4200, cutoffTo: 900, gain: level * volume, rate, delay });
+        }
+    },
+
+    /** A shotgun: both barrels, one wide, deep blast that rolls on, then buckshot pattering down. */
+    [SFX.shotgunShot]: (ctx, out, { volume, rate }) => {
+        for (const [delay, level] of [[0, 1], [28, 0.7]]) {
+            noise(ctx, out, { ms: 240, cutoff: 3200, cutoffTo: 500, gain: 0.85 * level * volume, rate, delay });
+            tone(ctx, out, { wave: 'sine', freq: 115, freqTo: 28, ms: 650, attack: 0.003, gain: 0.6 * level * volume, rate, delay });
+        }
+        // Mid growl, so it is still the biggest gun on a phone speaker.
+        tone(ctx, out, { wave: 'sawtooth', freq: 300, freqTo: 55, ms: 260, attack: 0.002, gain: 0.34 * volume, rate });
+        noise(ctx, out, { ms: 950, cutoff: 900, cutoffTo: 90, gain: 0.7 * volume, rate, delay: 90 });
+
+        for (const [delay, freq] of [[230, 2500], [275, 3100], [335, 2200], [380, 2800], [460, 2400], [560, 2900]]) {
+            tone(ctx, out, { wave: 'triangle', freq, freqTo: freq * 0.7, ms: 28, attack: 0.001, gain: 0.12 * volume, rate, delay });
+        }
+    },
+
+    /** The golden gun: a heavy revolver that leaves a bright chord ringing in the air. */
+    [SFX.goldenShot]: (ctx, out, { volume, rate }) => {
+        noise(ctx, out, { ms: 80, cutoff: 10000, cutoffTo: 2200, gain: 0.5 * volume, rate });
+        noise(ctx, out, { ms: 420, cutoff: 1800, cutoffTo: 200, gain: 0.4 * volume, rate });
+        tone(ctx, out, { wave: 'sine', freq: 190, freqTo: 42, ms: 360, attack: 0.002, gain: 0.5 * volume, rate });
+
+        const chord = [[1319, 0.15, 1000], [1661, 0.12, 900], [1976, 0.11, 800], [2637, 0.08, 650]];
+        chord.forEach(([freq, gain, ms], i) => {
+            tone(ctx, out, { wave: 'triangle', freq, ms, attack: 0.002, gain: gain * volume, rate, delay: 20 + i * 14 });
+        });
     },
 
     /** The bullet landing: a dull thud with a short ricochet ring. Sits under the gunshot. */
@@ -145,6 +191,23 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
         for (const [delay, freq, level] of [[520, 900, 0.8], [600, 620, 1]]) {
             noise(ctx, out, { ms: 45, cutoff: 3800, cutoffTo: 900, gain: 0.5 * level * volume, rate, delay });
             tone(ctx, out, { wave: 'square', freq, freqTo: freq * 0.6, ms: 45, attack: 0.001, gain: 0.16 * level * volume, rate, delay });
+        }
+    },
+
+    /** The rifle's lever thrown down and back up. */
+    [SFX.rifleReady]: (ctx, out, { volume, rate }) => {
+        for (const [delay, freq] of [[60, 1300], [150, 950], [420, 1500], [500, 800]]) {
+            noise(ctx, out, { ms: 40, cutoff: 5200, cutoffTo: 1400, gain: 0.42 * volume, rate, delay });
+            tone(ctx, out, { wave: 'triangle', freq, freqTo: freq * 0.6, ms: 45, attack: 0.001, gain: 0.26 * volume, rate, delay });
+        }
+    },
+
+    /** The shotgun racked: chk-chk, each a scrape into a heavy stop. */
+    [SFX.shotgunReady]: (ctx, out, { volume, rate }) => {
+        for (const [delay, freq] of [[80, 420], [380, 300]]) {
+            noise(ctx, out, { ms: 130, cutoff: 1500, cutoffTo: 3200, gain: 0.32 * volume, rate, delay });
+            noise(ctx, out, { ms: 80, cutoff: 3000, cutoffTo: 500, gain: 0.6 * volume, rate, delay: delay + 95 });
+            tone(ctx, out, { wave: 'square', freq, freqTo: freq * 0.5, ms: 70, attack: 0.001, gain: 0.2 * volume, rate, delay: delay + 95 });
         }
     },
 

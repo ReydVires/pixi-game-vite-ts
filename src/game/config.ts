@@ -448,11 +448,15 @@ export const FRAME = {
     hitHead: { x: 19, y: 52 },
 } as const;
 
-/** How a gun sounds, kicks and hits, relative to the plain revolver. */
+/** Sound names a gun may fire with, and be readied with on "Steady...". */
+export type ShotSfx = Extract<SfxName, 'gunshot' | 'rifleShot' | 'shotgunShot' | 'goldenShot'>;
+export type ReadySfx = Extract<SfxName, 'ready' | 'rifleReady' | 'shotgunReady'>;
+
+/** How a gun sounds, kicks and hits. */
 export interface ShotVoice {
-    /** Pitch multiplier. Lower is a bigger gun. */
-    readonly rate: number;
-    /** Screen shake multiplier. */
+    readonly shot: ShotSfx;
+    readonly ready: ReadySfx;
+    /** Screen shake, relative to the plain revolver. */
     readonly kick: number;
     /** What sets it apart: a streak in the air, a push that shoves the target back, or a burst of coins. */
     readonly special?: 'trail' | 'push' | 'coins';
@@ -486,7 +490,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 0,
         sheet: 'gunslinger',
         muzzle: FRAME.muzzle,
-        voice: { rate: 1, kick: 1 },
+        voice: { shot: 'gunshot', ready: 'ready', kick: 1 },
         critical: true,
     },
     {
@@ -498,7 +502,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 0,
         sheet: 'gunslingerRifle',
         muzzle: { x: 25, y: 51 },
-        voice: { rate: 1.2, kick: 1.2, special: 'trail' },
+        voice: { shot: 'rifleShot', ready: 'rifleReady', kick: 1.2, special: 'trail' },
         critical: false,
     },
     {
@@ -510,7 +514,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 1,
         sheet: 'gunslingerShotgun',
         muzzle: { x: 19, y: 35 },
-        voice: { rate: 0.75, kick: 1.7, special: 'push' },
+        voice: { shot: 'shotgunShot', ready: 'shotgunReady', kick: 1.7, special: 'push' },
         critical: false,
     },
     {
@@ -522,7 +526,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         spareShots: 0,
         sheet: 'gunslingerGolden',
         muzzle: { x: 27, y: 60 },
-        voice: { rate: 1.08, kick: 1.3, special: 'coins' },
+        voice: { shot: 'goldenShot', ready: 'ready', kick: 1.3, special: 'coins' },
         critical: true,
     },
 ];

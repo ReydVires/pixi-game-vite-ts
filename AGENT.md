@@ -179,7 +179,7 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   anything that reacted to the round would act as a fake-out or give the signal away.
 - `Suspense` is the sound under a duel, tuned by `SUSPENSE` in `config.ts`: wind between rounds, a drone and
   heartbeat that build while waiting, silence on the signal. It runs only on the time waited so far and must never
-  learn when the signal is due. `SFX.ready` (the gun being readied) always plays as the wait
+  learn when the signal is due. `ShotVoice.ready` (the gun being readied) always plays as the wait
   starts. `SFX.click` marks every real signal and only that, so fake-outs must not use it.
 - `src/game/display/Gunfighter.ts` draws both duelists; `DUEL_COLORS` and `DUEL_VIEW` in
   `config.ts` hold the signal tint, text colors and placement.
@@ -220,6 +220,7 @@ at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `con
 
 - `clash(muzzle, rival, voice, onMeet)` fires both guns: `BulletClash` flies the bullets together in slow
   motion, then come the sparks, shockwave and clang. Tuned by `SHOT_FEEL.clash`.
+- `ShotVoice.shot` and `ShotVoice.ready` name the weapon's own firing and readying sounds in `sfx.ts`.
 - `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
   (shotgun, `KnockBack`) or `coins` (golden gun, `Coins`).
 - A perfect win with a critical-capable weapon (`Weapon.critical` — revolver and golden gun) is a

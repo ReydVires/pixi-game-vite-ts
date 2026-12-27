@@ -382,7 +382,7 @@ export class GameplayScreen implements Screen {
             case 'waiting':
                 this.suspense.build();
                 // Always right at the start of the wait, so it says nothing about the signal.
-                this.audio.play(SFX.ready);
+                this.audio.play(this.weapon.voice.ready);
                 // Re-equipping keeps the player's currently selected weapon for the next round.
                 this.equip();
                 this.effects.clear();

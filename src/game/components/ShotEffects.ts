@@ -12,8 +12,8 @@ import { MuzzleFlash } from './MuzzleFlash';
 import { Shake } from './Shake';
 import { Sparks } from './Sparks';
 
-/** The plain revolver, as `SHOT_FEEL` and the gunshot recipe describe it. */
-const PLAIN_VOICE: ShotVoice = { rate: 1, kick: 1 };
+/** The plain revolver, as `SHOT_FEEL` describes it. */
+const PLAIN_VOICE: ShotVoice = { shot: 'gunshot', ready: 'ready', kick: 1 };
 /** Longest frame the effects will honour, so a tab switch doesn't swallow a shot. */
 const MAX_FRAME_MS = 50;
 /** Sparks skip their first instant: the freeze should catch them flying, not as one dot. */
@@ -92,7 +92,7 @@ export class ShotEffects {
         if (voice.special === 'trail') this.trail.start(from, toward);
         this.shake.start({ ...SHOT_FEEL.fireShake, amplitude: SHOT_FEEL.fireShake.amplitude * voice.kick });
         this.flashScreen();
-        this.context.audio.play(SFX.gunshot, { rate: voice.rate * this.randomRate() });
+        this.context.audio.play(voice.shot, { rate: this.randomRate() });
     }
 
     /**
@@ -112,7 +112,7 @@ export class ShotEffects {
         this.shake.start({ ...SHOT_FEEL.fireShake, amplitude: SHOT_FEEL.fireShake.amplitude * voice.kick });
         this.flashScreen();
         // Two at once would clip at full level.
-        audio.play(SFX.gunshot, { rate: voice.rate * this.randomRate(), volume });
+        audio.play(voice.shot, { rate: this.randomRate(), volume });
         audio.play(SFX.gunshot, { rate: opponentRate * this.randomRate(), volume });
 
         this.bullets.start(from, rival, (at) => {

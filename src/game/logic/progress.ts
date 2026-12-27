@@ -92,7 +92,7 @@ export function rulesFor(
     };
 }
 
-/** Count a finished round. `unlocked` is the weapon this win earned, already in hand. */
+/** Count a finished round. `unlocked` is the weapon this win earned. */
 export function recordOutcome<W extends WeaponRules>(
     progress: Progress,
     outcome: DuelOutcome,
@@ -110,7 +110,9 @@ export function recordOutcome<W extends WeaponRules>(
             wins,
             streak,
             bestLevel: Math.max(progress.bestLevel, streak + 1),
-            weapon: unlocked?.id ?? progress.weapon,
+            // Uncomment if need to change the weapon on win
+            // weapon: unlocked?.id ?? progress.weapon,
+            weapon: progress.weapon,
         },
         unlocked,
     };

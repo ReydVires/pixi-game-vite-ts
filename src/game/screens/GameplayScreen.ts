@@ -374,7 +374,7 @@ export class GameplayScreen implements Screen {
                 this.say(({ title, howTo, start }) => ({ headline: title, detail: howTo, prompt: start }));
                 break;
             case 'waiting':
-                // A weapon just unlocked is drawn from here on, not halfway through the winning shot.
+                // Re-equipping keeps the player's currently selected weapon for the next round.
                 this.equip();
                 this.effects.clear();
                 this.knockBack.reset();

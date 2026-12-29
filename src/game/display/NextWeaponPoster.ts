@@ -62,11 +62,13 @@ export class NextWeaponPoster extends Container {
     private drawBar(share: number): void {
         const { barY, barWidth, barHeight } = POSTER_VIEW;
         const inner = barWidth - PIXEL * 2;
+        // Wins can run past the next weapon's threshold while unlocks arrive one per win.
+        const fill = Math.min(inner, Math.max(0, snapPixel(inner * Math.min(1, Math.max(0, share)))));
         this.bar
             .clear()
             .rect(-barWidth / 2, barY - barHeight / 2, barWidth, barHeight)
             .fill(COLORS.darkBrown)
-            .rect(-inner / 2, barY - barHeight / 2 + PIXEL, snapPixel(inner * share), barHeight - PIXEL * 2)
+            .rect(-inner / 2, barY - barHeight / 2 + PIXEL, fill, barHeight - PIXEL * 2)
             .fill(COLORS.orange);
     }
 

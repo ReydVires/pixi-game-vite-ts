@@ -74,8 +74,11 @@ export interface Texts {
     // Weapon rewards
     /** Over the next weapon to earn, at most 11 characters. */
     readonly nextWeapon: string;
+    /** The same poster for a secret weapon: how many of its statistics are there. At most 11 characters. */
+    readonly secretCount: (done: number, total: number) => string;
     /** Over a weapon just earned, at most 29 characters. */
     readonly newWeapon: string;
+    readonly newSecretWeapon: string;
     /** `opponentDelay` and `perfectBonus` spelled out, at most 29 characters each. */
     readonly opponentSlower: (ms: number) => string;
     readonly perfectEasier: (ms: number) => string;
@@ -138,7 +141,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
         noPerk: 'No tricks',
 
         nextWeapon: 'NEXT WEAPON',
+        secretCount: (done, total) => `STATS ${done}/${total}`,
         newWeapon: 'NEW WEAPON! SWAP WITH < >',
+        newSecretWeapon: 'SECRET WEAPON! SWAP WITH < >',
         opponentSlower: (ms) => `Opponent shoots ${ms} ms later`,
         perfectEasier: (ms) => `Perfect limit +${ms} ms`,
 
@@ -211,7 +216,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
         noPerk: 'Tanpa keistimewaan',
 
         nextWeapon: 'BERIKUTNYA',
+        secretCount: (done, total) => `STAT ${done}/${total}`,
         newWeapon: 'SENJATA BARU! GANTI: < >',
+        newSecretWeapon: 'SENJATA RAHASIA! GANTI: < >',
         opponentSlower: (ms) => `Lawan ${ms} ms lebih lambat`,
         perfectEasier: (ms) => `Batas sempurna +${ms} ms`,
 

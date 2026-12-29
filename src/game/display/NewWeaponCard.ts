@@ -45,7 +45,7 @@ export class NewWeaponCard extends Container {
     setLanguage(language: Language): void {
         if (!this.weapon) return;
         const texts = TEXTS[language];
-        this.caption.text = texts.newWeapon;
+        this.caption.text = this.weapon.goal ? texts.newSecretWeapon : texts.newWeapon;
         this.nameLabel.text = this.weapon.name[language];
         this.ability.text = describeAbility(this.weapon, texts);
     }

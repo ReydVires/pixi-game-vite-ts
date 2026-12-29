@@ -3,12 +3,16 @@
  * unlocks. No Pixi, no storage: `store.ts` saves the result.
  */
 import type { DuelOutcome, DuelRules } from './duel';
+import { goalReached } from './stats';
+import type { StatGoal, Stats } from './stats';
 
 /** How a weapon bends the rules of a round, and what it takes to own it. */
 export interface WeaponRules {
     readonly id: string;
-    /** Total wins needed to unlock it. `0` is owned from the start. */
+    /** Total wins needed to unlock it. `0` is owned from the start, `Infinity` leaves it to `goal`. */
     readonly winsToUnlock: number;
+    /** Set on a secret weapon: the statistics that unlock it, whatever the wins. */
+    readonly goal?: StatGoal;
     /** Added to the opponent's shot time, so the player has longer. */
     readonly opponentDelayMs: number;
     /** Added to the perfect limit. */
@@ -47,7 +51,7 @@ export interface DuelStage {
 }
 
 export interface Progress {
-    /** Wins ever. Never goes down: this is what unlocks weapons. */
+    /** Wins ever. Never goes down. */
     readonly wins: number;
     /** Wins in a row. Sets the level; any loss or foul ends it. */
     readonly streak: number;
@@ -55,6 +59,8 @@ export interface Progress {
     readonly bestLevel: number;
     /** Id of the weapon in hand. */
     readonly weapon: string;
+    /** Ids of the weapons unlocked so far. Once in, a weapon stays: a streak may end, and the wins needed may be retuned. */
+    readonly earned: readonly string[];
 }
 
 /** The level about to be played, counted from 1. */
@@ -95,34 +101,45 @@ export function rulesFor(
     };
 }
 
-/** Count a finished round. `unlocked` is the weapon this win earned. */
+/** Count a finished round. `stats` already include it. `unlocked` is the weapon this win earned. */
 export function recordOutcome<W extends WeaponRules>(
     progress: Progress,
     outcome: DuelOutcome,
     weapons: readonly W[],
+    stats: Stats,
 ): { progress: Progress; unlocked: W | null } {
     if (outcome === 'lose' || outcome === 'foul' || outcome === 'wronged') {
         return { progress: { ...progress, streak: 0 }, unlocked: null };
     }
 
-    const wins = progress.wins + 1;
     const streak = progress.streak + 1;
-    const unlocked = weapons.find((weapon) => weapon.winsToUnlock === wins) ?? null;
+    const next: Progress = {
+        ...progress,
+        wins: progress.wins + 1,
+        streak,
+        bestLevel: Math.max(progress.bestLevel, streak + 1),
+    };
+    // One at a time: a second one waits for the next win, so each gets its own card. Secret
+    // ones go first, because their goal may be out of reach again by then.
+    const due = weapons.filter((weapon) => !owns(next, weapon) && isDue(weapon, next, stats));
+    const unlocked = due.find(({ goal }) => goal) ?? due[0] ?? null;
     return {
-        progress: {
-            wins,
-            streak,
-            bestLevel: Math.max(progress.bestLevel, streak + 1),
-            // Uncomment if need to change the weapon on win
-            // weapon: unlocked?.id ?? progress.weapon,
-            weapon: progress.weapon,
-        },
+        progress: unlocked ? { ...next, earned: [...next.earned, unlocked.id] } : next,
         unlocked,
     };
 }
 
-export function ownedWeapons<W extends WeaponRules>(wins: number, weapons: readonly W[]): W[] {
-    return weapons.filter((weapon) => weapon.winsToUnlock <= wins);
+function isDue({ winsToUnlock, goal }: WeaponRules, progress: Progress, stats: Stats): boolean {
+    if (goal) return goalReached(goal, progress, stats) === goal.stats.length;
+    return progress.wins >= winsToUnlock;
+}
+
+function owns({ earned }: Pick<Progress, 'earned'>, { id, winsToUnlock }: WeaponRules): boolean {
+    return winsToUnlock === 0 || earned.includes(id);
+}
+
+export function ownedWeapons<W extends WeaponRules>(progress: Pick<Progress, 'earned'>, weapons: readonly W[]): W[] {
+    return weapons.filter((weapon) => owns(progress, weapon));
 }
 
 /** The weapon with that id, falling back to the first entry when the id is unknown. */
@@ -130,15 +147,15 @@ export function weaponById<W extends WeaponRules>(id: string, weapons: readonly 
     return weapons.find((weapon) => weapon.id === id) ?? weapons[0];
 }
 
-/** The next weapon to earn, or `null` once everything is owned. */
-export function nextWeapon<W extends WeaponRules>(wins: number, weapons: readonly W[]): W | null {
-    const locked = weapons.filter((weapon) => weapon.winsToUnlock > wins);
+/** The next weapon to earn, or `null` once everything is owned. Secret ones come last. */
+export function nextWeapon<W extends WeaponRules>(progress: Progress, weapons: readonly W[]): W | null {
+    const locked = weapons.filter((weapon) => !owns(progress, weapon));
     return locked.reduce<W | null>((a, b) => (a && a.winsToUnlock <= b.winsToUnlock ? a : b), null);
 }
 
 /** Swap to the next (`1`) or previous (`-1`) owned weapon, wrapping around. */
 export function cycleWeapon(progress: Progress, weapons: readonly WeaponRules[], direction: 1 | -1): Progress {
-    const owned = ownedWeapons(progress.wins, weapons);
+    const owned = ownedWeapons(progress, weapons);
     const index = owned.findIndex((weapon) => weapon.id === progress.weapon);
     const next = owned[(index + direction + owned.length) % owned.length];
     return !next || next.id === progress.weapon ? progress : { ...progress, weapon: next.id };

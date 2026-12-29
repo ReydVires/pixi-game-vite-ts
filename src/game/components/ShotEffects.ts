@@ -90,6 +90,10 @@ export class ShotEffects {
         this.muzzle.start(from.x, from.y, angle);
         this.sparks.emit({ ...SHOT_FEEL.smoke, ...pointOf(from), color: SHOT_COLORS.smoke, cone: [angle, 0.7] });
         if (voice.special === 'trail') this.trail.start(from, toward);
+        if (voice.special === 'blaze') {
+            const { cone, ...jet } = SHOT_FEEL.blaze.jet;
+            this.sparks.emit({ ...jet, ...pointOf(from), color: SHOT_COLORS.muzzleEdge, cone: [angle, cone] });
+        }
         this.shake.start({ ...SHOT_FEEL.fireShake, amplitude: SHOT_FEEL.fireShake.amplitude * voice.kick });
         this.flashScreen();
         this.context.audio.play(voice.shot, { rate: this.randomRate() });
@@ -150,6 +154,14 @@ export class ShotEffects {
             this.spill = () => {
                 this.coins.burst(source);
                 this.context.audio.play(SFX.coins);
+            };
+        }
+        if (voice.special === 'blaze') {
+            const source = pointOf(at);
+            const { flames, rise } = SHOT_FEEL.blaze;
+            this.spill = () => {
+                for (const flame of flames) this.sparks.emit({ ...flame, ...rise, ...source });
+                this.context.audio.play(SFX.blaze);
             };
         }
     }

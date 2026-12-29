@@ -1,4 +1,4 @@
-import { LANGUAGES, LANGUAGE_STORAGE_KEY, PROGRESS_STORAGE_KEY, STATS_STORAGE_KEY, WEAPONS } from './config';
+import { LANGUAGES, LANGUAGE_STORAGE_KEY, OLD_UNLOCK_WINS, PROGRESS_STORAGE_KEY, STATS_STORAGE_KEY, WEAPONS } from './config';
 import type { Language } from './config';
 import { ownedWeapons, weaponById } from './logic/progress';
 import type { Progress } from './logic/progress';
@@ -10,8 +10,14 @@ export function loadProgress(): Progress {
     const saved: Partial<Record<keyof Progress, unknown>> = read(PROGRESS_STORAGE_KEY);
     const wins = count(saved.wins);
     const streak = Math.min(count(saved.streak), wins);
-    const weapon = weaponById(typeof saved.weapon === 'string' ? saved.weapon : '', ownedWeapons(wins, WEAPONS));
-    return { wins, streak, bestLevel: Math.max(count(saved.bestLevel), streak + 1), weapon: weapon.id };
+    const list: readonly unknown[] | null = Array.isArray(saved.earned) ? saved.earned : null;
+    const earned = WEAPONS.map(({ id }) => id).filter((id) =>
+        // Saves from before `earned` go by the wins that were needed then.
+        list ? list.includes(id) : wins >= (OLD_UNLOCK_WINS[id] ?? Infinity),
+    );
+    const owned = ownedWeapons({ earned }, WEAPONS);
+    const weapon = weaponById(typeof saved.weapon === 'string' ? saved.weapon : '', owned);
+    return { wins, streak, bestLevel: Math.max(count(saved.bestLevel), streak + 1), weapon: weapon.id, earned };
 }
 
 export function saveProgress(progress: Progress): void {

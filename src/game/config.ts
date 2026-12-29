@@ -2,6 +2,7 @@ import type { ColorSource } from 'pixi.js';
 import type { SfxName } from './audio/sfx';
 import type { DuelRules } from './logic/duel';
 import type { DifficultyRules, DuelStage, WeaponRules } from './logic/progress';
+import type { StatGoal } from './logic/stats';
 import type { DriftStyle } from './rules/drift';
 
 /** Logical game resolution. Portrait by default. */
@@ -159,6 +160,16 @@ export const SHOT_FEEL = {
         bounce: 0.45,
         settleSpeed: 260,
         spinRate: 0.018,
+    },
+    /** Hellfire: a tongue of flame out of the barrel, then the target goes up in it. `cone` of the jet is its half-width. */
+    blaze: {
+        jet: { count: 16, speed: [240, 820], lifeMs: [140, 380], size: [6, 13], gravity: -200, cone: 0.28 },
+        flames: [
+            { color: COLORS.red, count: 34, speed: [40, 460], lifeMs: [700, 1500], size: [12, 26] },
+            { color: COLORS.orange, count: 28, speed: [40, 380], lifeMs: [550, 1200], size: [9, 20] },
+            { color: COLORS.gold, count: 20, speed: [30, 280], lifeMs: [400, 900], size: [6, 14] },
+        ],
+        rise: { gravity: -380, cone: [-Math.PI / 2, 2.4] },
     },
     /**
      * Headshot: the flight back and the bounce after it. `angle` is how far the
@@ -425,6 +436,7 @@ export const ASSETS = {
     gunslingerRifle: { alias: 'gunslinger-rifle', src: 'assets/gunslinger-rifle.png' },
     gunslingerShotgun: { alias: 'gunslinger-shotgun', src: 'assets/gunslinger-shotgun.png' },
     gunslingerGolden: { alias: 'gunslinger-golden', src: 'assets/gunslinger-golden.png' },
+    gunslingerHellfire: { alias: 'gunslinger-hellfire', src: 'assets/gunslinger-hellfire.png' },
     outlaw: { alias: 'outlaw', src: 'assets/outlaw.png' },
     lawman: { alias: 'lawman', src: 'assets/lawman.png' },
     /** Things that drift through town, one row of `PROP_FRAME` squares. See `DRIFT`. */
@@ -453,7 +465,7 @@ export const FRAME = {
 } as const;
 
 /** Sound names a gun may fire with, and be readied with on "Steady...". */
-export type ShotSfx = Extract<SfxName, 'gunshot' | 'rifleShot' | 'shotgunShot' | 'goldenShot'>;
+export type ShotSfx = Extract<SfxName, 'gunshot' | 'rifleShot' | 'shotgunShot' | 'goldenShot' | 'hellfireShot'>;
 export type ReadySfx = Extract<SfxName, 'ready' | 'rifleReady' | 'shotgunReady'>;
 
 /** How a gun sounds, kicks and hits. */
@@ -462,8 +474,8 @@ export interface ShotVoice {
     readonly ready: ReadySfx;
     /** Screen shake, relative to the plain revolver. */
     readonly kick: number;
-    /** What sets it apart: a streak in the air, a push that shoves the target back, or a burst of coins. */
-    readonly special?: 'trail' | 'push' | 'coins';
+    /** What sets it apart: a streak in the air, a push that shoves the target back, a burst of coins, or fire. */
+    readonly special?: 'trail' | 'push' | 'coins' | 'blaze';
 }
 
 /** A weapon the player can carry: its rules, plus how it looks and sounds. */
@@ -478,6 +490,25 @@ export interface Weapon extends WeaponRules {
     /** Whether a perfect shot plays the headshot critical finish. */
     readonly critical: boolean;
 }
+
+/**
+ * What a secret weapon asks for: every count under Record, Honor and How you
+ * lost in the statistics. A win has to finish it, as the current streak is one.
+ */
+const SECRET_GOAL: StatGoal = {
+    atLeast: 10,
+    stats: [
+        'wins', 'losses', 'longestStreak', 'streak',
+        'outlawsSpared', 'lawmenSpared', 'disgraces', 'lawmenShot',
+        'tooSlow', 'early', 'fooled',
+    ],
+};
+
+/**
+ * Total wins that unlocked a weapon before progress remembered what was earned.
+ * Only read for saves from back then, so nobody loses a weapon. Leave as is.
+ */
+export const OLD_UNLOCK_WINS: Readonly<Record<string, number>> = { rifle: 2, shotgun: 5, golden: 10 };
 
 /**
  * Every weapon, in unlock order; the first is owned from the start. TUNE ME:
@@ -501,7 +532,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
     {
         id: 'rifle',
         name: { en: 'RIFLE', id: 'SENAPAN' },
-        winsToUnlock: 2,
+        winsToUnlock: 10,
         opponentDelayMs: 40,
         perfectBonusMs: 0,
         spareShots: 0,
@@ -514,7 +545,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
     {
         id: 'shotgun',
         name: { en: 'SHOTGUN', id: 'SHOTGUN' },
-        winsToUnlock: 5,
+        winsToUnlock: 25,
         opponentDelayMs: 0,
         perfectBonusMs: 0,
         spareShots: 1,
@@ -527,13 +558,27 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
     {
         id: 'golden',
         name: { en: 'GOLDEN GUN', id: 'PISTOL EMAS' },
-        winsToUnlock: 10,
+        winsToUnlock: 50,
         opponentDelayMs: 60,
         perfectBonusMs: 40,
         spareShots: 0,
         sheet: 'gunslingerGolden',
         muzzle: { x: 27, y: 60 },
         voice: { shot: 'goldenShot', ready: 'ready', kick: 1.3, special: 'coins' },
+        critical: true,
+        clash: true,
+    },
+    {
+        id: 'hellfire',
+        name: { en: 'HELLFIRE', id: 'API NERAKA' },
+        winsToUnlock: Infinity,
+        goal: SECRET_GOAL,
+        opponentDelayMs: 80,
+        perfectBonusMs: 60,
+        spareShots: 0,
+        sheet: 'gunslingerHellfire',
+        muzzle: { x: 31, y: 42 },
+        voice: { shot: 'hellfireShot', ready: 'ready', kick: 1.6, special: 'blaze' },
         critical: true,
         clash: true,
     },

@@ -5,8 +5,14 @@ import type { Language } from '../config';
 import { createLabel } from '../core/display/Label';
 import { snapPixel } from '../core/display/pixel';
 import { nextWeapon } from '../logic/progress';
+import type { Progress } from '../logic/progress';
+import { goalReached } from '../logic/stats';
+import type { Stats } from '../logic/stats';
 import { TEXTS } from '../texts';
 import { createBoard } from './board';
+
+/** Stands in for the name of a secret weapon. */
+const UNKNOWN = '???';
 
 /** A poster between the shops: the next weapon to earn, and how close it is. */
 export class NextWeaponPoster extends Container {
@@ -27,16 +33,25 @@ export class NextWeaponPoster extends Container {
         this.count = this.addLabel(countY, COLORS.darkBrown);
     }
 
-    show(wins: number, language: Language): void {
+    show(progress: Progress, stats: Stats, language: Language): void {
         const texts = TEXTS[language];
-        const next = nextWeapon(wins, WEAPONS);
+        const next = nextWeapon(progress, WEAPONS);
         this.wanted = next !== null;
         if (!next) return;
 
         this.caption.text = texts.nextWeapon;
+        const { goal, winsToUnlock } = next;
+        if (goal) {
+            // Only how close it is: which statistics count is for the player to find out.
+            const done = goalReached(goal, progress, stats);
+            this.nameLabel.text = UNKNOWN;
+            this.count.text = texts.secretCount(done, goal.stats.length);
+            this.drawBar(done / goal.stats.length);
+            return;
+        }
         this.nameLabel.text = next.name[language];
-        this.count.text = `${texts.wins} ${wins}/${next.winsToUnlock}`;
-        this.drawBar(wins / next.winsToUnlock);
+        this.count.text = `${texts.wins} ${progress.wins}/${winsToUnlock}`;
+        this.drawBar(progress.wins / winsToUnlock);
     }
 
     /** Put it up or take it down. It stays down once every weapon is owned. */

@@ -314,10 +314,9 @@ export class GameplayScreen implements Screen {
     }
 
     private showProgress(): void {
-        const { wins } = this.progress;
         this.scoreboard.show(this.progress, this.language);
-        this.poster.show(wins, this.language);
-        this.picker.show(this.weapon, wins, this.language);
+        this.poster.show(this.progress, this.stats, this.language);
+        this.picker.show(this.weapon, this.progress, this.language);
     }
 
     private setState(next: DuelState): void {
@@ -464,9 +463,10 @@ export class GameplayScreen implements Screen {
         // Read before the win is counted: it belongs to the round just played.
         const { voice, critical: canCritical } = this.weapon;
         const fell = this.progress.streak > 0;
-        const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS);
-        this.setProgress(progress);
+        // The statistics go first: they can earn a weapon too.
         this.setStats(recordResult(this.stats, result, canCritical));
+        const { progress, unlocked } = recordOutcome(this.progress, outcome, WEAPONS, this.stats);
+        this.setProgress(progress);
 
         /** Show the result as a headline and its detail. */
         const tell = (words: (texts: Texts) => readonly [headline: string, detail: string], color?: number): void =>

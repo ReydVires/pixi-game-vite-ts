@@ -4,6 +4,7 @@ import { COLORS, DUEL_COLORS, PICKER_VIEW, SCREEN_CENTER, WEAPONS } from '../con
 import type { Language, Weapon } from '../config';
 import { createLabel } from '../core/display/Label';
 import { ownedWeapons } from '../logic/progress';
+import type { Progress } from '../logic/progress';
 import { TEXTS } from '../texts';
 import { createBoard } from './board';
 import { describePerk } from './weaponTexts';
@@ -32,12 +33,12 @@ export class WeaponPicker extends Container {
         this.perkLabel.style.fill = DUEL_COLORS.signal;
     }
 
-    show(weapon: Weapon, wins: number, language: Language): void {
+    show(weapon: Weapon, progress: Progress, language: Language): void {
         const texts = TEXTS[language];
 
         this.nameLabel.text = weapon.name[language];
         this.perkLabel.text = describePerk(weapon, texts);
-        const canSwap = ownedWeapons(wins, WEAPONS).length > 1;
+        const canSwap = ownedWeapons(progress, WEAPONS).length > 1;
         for (const { label } of this.arrows) label.visible = canSwap;
     }
 

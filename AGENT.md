@@ -160,7 +160,7 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
 - `src/game/logic/progress.ts` holds levels and weapons. Each win in a row is a level, and
   `rulesFor()` speeds the opponent up toward the `DIFFICULTY` floor; a loss or foul goes
   back to level 1. Total wins never drop and unlock `WEAPONS`, whose perks bend the round's
-  rules. `store.ts` saves progress. Weapons are swapped between rounds with the arrow keys
+  rules. What was unlocked is saved in `Progress.earned` and never taken back, so `winsToUnlock` can be retuned freely. `store.ts` saves progress. Weapons are swapped between rounds with the arrow keys
   or the picker's arrows; mid-duel every tap is a shot.
 - **Statistics:** `src/game/logic/stats.ts` counts every finished round and clash, and `store.ts` saves it.
   Wins and streaks come from `Progress`. `StatsDialog` (the sign on the saloon wall, or `S`) opens between
@@ -173,6 +173,9 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   lawman can't be told apart early.
 - To add a weapon, add a `WEAPONS` entry in `config.ts` and a gunslinger sheet holding it.
   Each sheet has its own `shoot` pose, so set `muzzle` to match it.
+- **Secret weapon:** a `WEAPONS` entry with a `goal` (and `winsToUnlock: Infinity`) unlocks on the win that finds every
+  listed statistic at `atLeast` or more, current streak included. Once the other weapons are owned, the poster shows it as `???`
+  with how many of those statistics are there, never which ones.
 - **Weapon rewards:** between rounds `NextWeaponPoster` shows the next weapon and its progress. A win that
   earns one swaps the poster for `NewWeaponCard`, which spells out the ability. Both, the `Scoreboard` and the
   `PromptButton` are placed by the `*_VIEW` constants in `config.ts`; all of them share `createBoard()`.
@@ -228,7 +231,7 @@ at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `con
   disabled for rifle and shotgun.
 - `ShotVoice.shot` and `ShotVoice.ready` name the weapon's own firing and readying sounds in `sfx.ts`.
 - `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
-  (shotgun, `KnockBack`) or `coins` (golden gun, `Coins`).
+  (shotgun, `KnockBack`), `coins` (golden gun, `Coins`) or `blaze` (Hellfire, more `Sparks`).
 - A perfect win with a critical-capable weapon (`Weapon.critical` — revolver and golden gun) is a
   headshot: `CriticalShot` blacks out the town for `criticalMs` with everything frozen, and the
   screen hides `hud` and ignores input until it ends. Then `KnockBack` throws the opponent down.

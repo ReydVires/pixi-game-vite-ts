@@ -11,10 +11,12 @@ export const SFX = {
     rifleShot: 'rifleShot',
     shotgunShot: 'shotgunShot',
     goldenShot: 'goldenShot',
+    hellfireShot: 'hellfireShot',
     hit: 'hit',
     headshot: 'headshot',
     clang: 'clang',
     coins: 'coins',
+    blaze: 'blaze',
     bodyFall: 'bodyFall',
     unlock: 'unlock',
     rustle: 'rustle',
@@ -90,6 +92,17 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
         });
     },
 
+    /** Hellfire: a cannon of a revolver with a growl that slides down into the ground. */
+    [SFX.hellfireShot]: (ctx, out, { volume, rate }) => {
+        noise(ctx, out, { ms: 90, cutoff: 7000, cutoffTo: 1200, gain: 0.6 * volume, rate });
+        noise(ctx, out, { ms: 700, cutoff: 1600, cutoffTo: 140, gain: 0.55 * volume, rate });
+        tone(ctx, out, { wave: 'sine', freq: 140, freqTo: 30, ms: 600, attack: 0.002, gain: 0.55 * volume, rate });
+        // A tritone, so it sounds wrong next to the golden gun's chord. High enough for a phone speaker.
+        for (const freq of [440, 622]) {
+            tone(ctx, out, { wave: 'sawtooth', freq, freqTo: freq / 5, ms: 520, attack: 0.004, gain: 0.13 * volume, rate, delay: 25 });
+        }
+    },
+
     /** The bullet landing: a dull thud with a short ricochet ring. Sits under the gunshot. */
     [SFX.hit]: (ctx, out, { volume, rate }) => {
         tone(ctx, out, { wave: 'sine', freq: 240, freqTo: 60, ms: 130, gain: 0.3 * volume, rate, delay: 25 });
@@ -119,6 +132,15 @@ export const SFX_RECIPES: Record<SfxName, SoundRecipe> = {
             const delay = 60 + i * 55 + i * i * 9;
             tone(ctx, out, { wave: 'triangle', freq, ms: 130, attack: 0.001, gain: 0.24 * (1 - i * 0.08) * volume, rate, delay });
         });
+    },
+
+    /** Going up in flames: a whoosh that swells, then crackles out. */
+    [SFX.blaze]: (ctx, out, { volume, rate }) => {
+        noise(ctx, out, { ms: 420, cutoff: 500, cutoffTo: 2600, gain: 0.35 * volume, rate });
+        noise(ctx, out, { ms: 800, cutoff: 1800, cutoffTo: 300, gain: 0.3 * volume, rate, delay: 180 });
+        for (const [delay, level] of [[260, 1], [340, 0.6], [470, 0.9], [560, 0.5], [720, 0.7], [880, 0.4]]) {
+            noise(ctx, out, { ms: 22, cutoff: 6000, cutoffTo: 2400, gain: 0.3 * level * volume, rate, delay });
+        }
     },
 
     /** A body landing on its back in the dirt, with a softer bounce. */

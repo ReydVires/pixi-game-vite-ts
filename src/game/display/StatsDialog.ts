@@ -7,8 +7,8 @@ import { createLabel } from '../core/display/Label';
 import type { Component } from '../core/entities/Component';
 import type { Responsive } from '../core/responsive/Responsive';
 import type { Progress } from '../logic/progress';
-import { longestStreakOf, lossesOf } from '../logic/stats';
-import type { Stats } from '../logic/stats';
+import { countsOf } from '../logic/stats';
+import type { CountId, Stats } from '../logic/stats';
 import { STAT_SECTIONS, TEXTS } from '../texts';
 import type { StatId, StatSectionId } from '../texts';
 
@@ -183,21 +183,8 @@ export class StatsDialog extends Container implements Component {
 
 function valuesOf(progress: Progress, stats: Stats): Record<StatId, string> {
     const { bestReactionMs } = stats;
-    return {
-        wins: String(progress.wins),
-        losses: String(lossesOf(stats)),
-        longestStreak: String(longestStreakOf(progress)),
-        streak: String(progress.streak),
-        bestReaction: bestReactionMs === null ? '-' : `${Math.round(bestReactionMs)} ms`,
-        perfects: String(stats.perfects),
-        criticals: String(stats.criticals),
-        clashes: String(stats.clashes),
-        outlawsSpared: String(stats.outlawsSpared),
-        lawmenSpared: String(stats.lawmenSpared),
-        disgraces: String(stats.disgraces),
-        lawmenShot: String(stats.lawmenShot),
-        tooSlow: String(stats.tooSlow),
-        early: String(stats.early),
-        fooled: String(stats.fooled),
-    };
+    const counts = Object.fromEntries(
+        Object.entries(countsOf(progress, stats)).map(([id, count]) => [id, String(count)]),
+    ) as Record<CountId, string>;
+    return { ...counts, bestReaction: bestReactionMs === null ? '-' : `${Math.round(bestReactionMs)} ms` };
 }

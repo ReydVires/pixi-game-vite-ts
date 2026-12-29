@@ -71,6 +71,32 @@ export function recordClash(stats: Stats, reactionMs: number): Stats {
     return { ...withReaction(stats, reactionMs), clashes: stats.clashes + 1 };
 }
 
+/** Every statistic that counts up from 0, which is all but the best reaction time. */
+export function countsOf(progress: Progress, stats: Stats) {
+    const { bestReactionMs: _, ...counted } = stats;
+    return {
+        ...counted,
+        wins: progress.wins,
+        streak: progress.streak,
+        longestStreak: longestStreakOf(progress),
+        losses: lossesOf(stats),
+    };
+}
+
+export type CountId = keyof ReturnType<typeof countsOf>;
+
+/** Statistics that must all reach the same number at the same time. */
+export interface StatGoal {
+    readonly atLeast: number;
+    readonly stats: readonly CountId[];
+}
+
+/** How many of a goal's statistics are there now. */
+export function goalReached({ atLeast, stats: ids }: StatGoal, progress: Progress, stats: Stats): number {
+    const counts = countsOf(progress, stats);
+    return ids.filter((id) => counts[id] >= atLeast).length;
+}
+
 export function lossesOf({ tooSlow, early, fooled, disgraces, lawmenShot }: Stats): number {
     return tooSlow + early + fooled + disgraces + lawmenShot;
 }

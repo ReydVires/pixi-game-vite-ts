@@ -505,12 +505,6 @@ const SECRET_GOAL: StatGoal = {
 };
 
 /**
- * Total wins that unlocked a weapon before progress remembered what was earned.
- * Only read for saves from back then, so nobody loses a weapon. Leave as is.
- */
-export const OLD_UNLOCK_WINS: Readonly<Record<string, number>> = { rifle: 2, shotgun: 5, golden: 10 };
-
-/**
  * Every weapon, in unlock order; the first is owned from the start. TUNE ME:
  * the wins needed and the perks are first guesses. Each perk helps against the
  * faster opponents of `DIFFICULTY`. The picker describes perks from these numbers.

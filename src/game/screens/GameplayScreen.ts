@@ -175,6 +175,8 @@ export class GameplayScreen implements Screen {
                 else if (this.statsButton.visible && this.statsButton.isAt(this.statsButton.toLocal(global))) {
                     this.openStats(now);
                 }
+                // The reward card covers the middle of the screen: a tap on it puts it away, so it can't start the next round.
+                else if (this.newWeapon.visible && this.newWeapon.isAt(this.newWeapon.toLocal(global))) this.dismissCard(now);
                 else this.trigger(now);
             }),
             keyboard.onKeyDown('ArrowLeft', (event) => this.swapWeapon(-1, event.timeStamp)),
@@ -243,6 +245,11 @@ export class GameplayScreen implements Screen {
 
     private openStats(now: number): void {
         if (this.canChange(now)) this.statsDialog.open(this.progress, this.stats, this.language);
+    }
+
+    /** Put the new-weapon card away; the tap after that starts the round. */
+    private dismissCard(now: number): void {
+        if (this.canChange(now)) this.newWeapon.dismiss();
     }
 
     private get weapon(): Weapon {

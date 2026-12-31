@@ -493,12 +493,14 @@ export interface Weapon extends WeaponRules {
 
 /**
  * What a secret weapon asks for: every count under Record, Honor and How you
- * lost in the statistics. A win has to finish it, as the current streak is one.
+ * lost in the statistics, plus bullet clashes. A win has to finish it, as the
+ * current streak is one.
  */
 const SECRET_GOAL: StatGoal = {
     atLeast: 10,
     stats: [
         'wins', 'losses', 'longestStreak', 'streak',
+        'clashes',
         'outlawsSpared', 'lawmenSpared', 'disgraces', 'lawmenShot',
         'tooSlow', 'early', 'fooled',
     ],
@@ -560,7 +562,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         muzzle: { x: 27, y: 60 },
         voice: { shot: 'goldenShot', ready: 'ready', kick: 1.3, special: 'coins' },
         critical: true,
-        clash: true,
+        clash: false,
     },
     {
         id: 'hellfire',
@@ -574,7 +576,7 @@ export const WEAPONS: readonly [Weapon, ...Weapon[]] = [
         muzzle: { x: 31, y: 42 },
         voice: { shot: 'hellfireShot', ready: 'ready', kick: 1.6, special: 'blaze' },
         critical: true,
-        clash: true,
+        clash: false,
     },
 ];
 

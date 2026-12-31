@@ -177,8 +177,9 @@ then a tap or `Space` starts the next round. Shooting before the signal is a fou
   listed statistic at `atLeast` or more, current streak included. Once the other weapons are owned, the poster shows it as `???`
   with how many of those statistics are there, never which ones.
 - **Weapon rewards:** between rounds `NextWeaponPoster` shows the next weapon and its progress. A win that
-  earns one swaps the poster for `NewWeaponCard`, which spells out the ability. Both, the `Scoreboard` and the
-  `PromptButton` are placed by the `*_VIEW` constants in `config.ts`; all of them share `createBoard()`.
+  earns one swaps the poster for `NewWeaponCard`, which spells out the ability. A tap on that card only puts it
+  away (`dismissCard`), so reading it can never start the next round; the tap after that starts one. Both, the
+  `Scoreboard` and the `PromptButton` are placed by the `*_VIEW` constants in `config.ts`; all of them share `createBoard()`.
 - `DUEL_VIEW.pickerHaze` fades the town while the player swaps weapons; the duel plays in full color.
 - `TownDrift` blows tumbleweeds, paper and dust through the street, tuned by `DRIFT` and
   `DRIFT_DUST` in `config.ts`. It stays silent, behind the duelists and unaware of the round:

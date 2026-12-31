@@ -232,7 +232,8 @@ at `(0, 0)`; keep full-bleed backdrops outside it. Tunables: `SHOT_FEEL` in `con
   disabled for rifle and shotgun.
 - `ShotVoice.shot` and `ShotVoice.ready` name the weapon's own firing and readying sounds in `sfx.ts`.
 - `ShotVoice.special` is what sets a weapon apart: `trail` (rifle, `BulletTrail`), `push`
-  (shotgun, `KnockBack`), `coins` (golden gun, `Coins`) or `blaze` (Hellfire, more `Sparks`).
+  (shotgun, `KnockBack`), `coins` (golden gun, `Coins`) or `blaze` (Hellfire: more `Sparks`,
+  and the same `KnockBack` push at `SHOT_FEEL.blaze.pushScale` times the distance).
 - A perfect win with a critical-capable weapon (`Weapon.critical` — revolver and golden gun) is a
   headshot: `CriticalShot` blacks out the town for `criticalMs` with everything frozen, and the
   screen hides `hud` and ignores input until it ends. Then `KnockBack` throws the opponent down.

@@ -545,6 +545,7 @@ export class GameplayScreen implements Screen {
         this.effects.hit(critical ? head : chest, muzzle, voice, critical ? SHOT_FEEL.criticalMs : undefined);
         if (!critical) {
             if (voice?.special === 'push') this.knockBack.push();
+            else if (voice?.special === 'blaze') this.knockBack.push(SHOT_FEEL.blaze.pushScale);
             return;
         }
 

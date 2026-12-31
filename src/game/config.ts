@@ -147,7 +147,7 @@ export const SHOT_FEEL = {
     criticalMs: 900,
     /** Rifle: how long the streak hangs, and the length of the dashes it breaks into. */
     trail: { ms: 420, dash: 32 },
-    /** Shotgun: a short slide back, still standing. */
+    /** A slide back, still standing. Shotgun; Hellfire scales it by `blaze.pushScale`. */
     pushBack: { distance: 32, ms: 160 },
     /** Golden gun. `floor` spreads the coins around the ground line. */
     coins: {
@@ -161,7 +161,11 @@ export const SHOT_FEEL = {
         settleSpeed: 260,
         spinRate: 0.018,
     },
-    /** Hellfire: a tongue of flame out of the barrel, then the target goes up in it. `cone` of the jet is its half-width. */
+    /**
+     * Hellfire: a tongue of flame out of the barrel, then the target goes up in
+     * it and is shoved back. `cone` of the jet is its half-width; `pushScale`
+     * is how much harder than the shotgun's `pushBack` it shoves.
+     */
     blaze: {
         jet: { count: 16, speed: [240, 820], lifeMs: [140, 380], size: [6, 13], gravity: -200, cone: 0.28 },
         flames: [
@@ -170,6 +174,7 @@ export const SHOT_FEEL = {
             { color: COLORS.gold, count: 20, speed: [30, 280], lifeMs: [400, 900], size: [6, 14] },
         ],
         rise: { gravity: -380, cone: [-Math.PI / 2, 2.4] },
+        pushScale: 1.75,
     },
     /**
      * Headshot: the flight back and the bounce after it. `angle` is how far the
@@ -474,7 +479,7 @@ export interface ShotVoice {
     readonly ready: ReadySfx;
     /** Screen shake, relative to the plain revolver. */
     readonly kick: number;
-    /** What sets it apart: a streak in the air, a push that shoves the target back, a burst of coins, or fire. */
+    /** What sets it apart: a streak in the air, a shove back (the shotgun's, or Hellfire's harder one), a burst of coins, or fire. */
     readonly special?: 'trail' | 'push' | 'coins' | 'blaze';
 }
 

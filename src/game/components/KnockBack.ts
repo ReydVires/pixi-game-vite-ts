@@ -18,6 +18,7 @@ export class KnockBack implements Component {
     private move: 'push' | 'down' | null = null;
     private elapsed = 0;
     private distance = 0;
+    private pushScale = 1;
 
     constructor(
         private readonly target: Container,
@@ -26,8 +27,9 @@ export class KnockBack implements Component {
         this.home = { x: target.x, y: target.y };
     }
 
-    /** Slide them back a little, still on their feet. */
-    push(): void {
+    /** Slide them back a little, still on their feet. `scale` multiplies the distance. */
+    push(scale = 1): void {
+        this.pushScale = scale;
         this.move = 'push';
         this.elapsed = 0;
     }
@@ -56,7 +58,7 @@ export class KnockBack implements Component {
     private slide(dt: number): void {
         const { distance, ms } = SHOT_FEEL.pushBack;
         this.elapsed = Math.min(this.elapsed + dt, ms);
-        const moved = distance * Easing.easeOutCubic(this.elapsed / ms);
+        const moved = distance * this.pushScale * Easing.easeOutCubic(this.elapsed / ms);
         this.target.x = this.home.x + snapPixel(moved);
     }
 
